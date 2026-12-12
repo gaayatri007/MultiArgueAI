@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0c0f12">
+    <meta name="description" content="Put a claim to the test with adversarial AI perspectives and a source-backed evidence audit.">
+    <title>ArgueAI — evidence, under pressure</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="ArgueAI home — GG stands for Good Ideas, Good Arguments">
+        <span class="brand-mark" title="GG: Good Ideas, Good Arguments" aria-hidden="true"><span>G</span><span>G</span></span>
+        <span>ARGUE<span class="brand-ai">AI</span></span>
+      </a>
+      <div class="topbar-note"><span class="live-dot"></span> EVIDENCE FIRST. ALWAYS.</div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow"><span class="eyebrow-rule"></span> THE CLAIMS ROOM</p>
+        <h1>Good ideas can<br>survive <em>good arguments.</em></h1>
+        <p class="intro-copy">Put a claim under pressure. Independent perspectives debate it, current sources ground it, and an evidence auditor separates what holds up from what doesn’t.</p>
+      </section>
+
+      <section class="prompt-card" aria-labelledby="prompt-heading">
+        <div class="prompt-heading-row">
+          <label id="prompt-heading" for="topic">THE QUESTION</label>
+          <span class="input-hint">A claim, policy, or open question</span>
+        </div>
+        <textarea id="topic" maxlength="500" rows="3" placeholder="e.g. Should cities replace street parking with protected bike lanes?" aria-describedby="topic-help"></textarea>
+        <div class="prompt-footer">
+          <span id="topic-help" class="input-hint">Be specific. Better questions make better debates.</span>
+          <span id="char-count" class="char-count">0 / 500</span>
+        </div>
+        <section id="debate-squad" class="debate-squad" aria-live="polite">
+          <p class="squad-empty">Loading configured personalities...</p>
+        </section>
+        <div class="field document-field">
+          <label for="documents">YOUR DOCUMENTS <span class="input-hint">OPTIONAL</span></label>
+          <input id="documents" class="file-input" type="file" accept=".pdf,.docx,.txt,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/csv" multiple>
+          <p class="input-hint">PDF, DOCX, TXT, CSV · up to 5 MB each · scanned PDFs need OCR and aren’t supported yet.</p>
+          <ul id="file-list" class="file-list" aria-live="polite"></ul>
+        </div>
+        <div id="access-wrap" class="access-wrap" hidden>
+          <label for="access-code">DEPLOYMENT ACCESS CODE</label>
+          <input id="access-code" type="password" autocomplete="current-password" placeholder="Enter the access code">
+        </div>
+        <div class="action-row">
+          <p class="privacy-note"><span class="lock-icon" aria-hidden="true">◇</span> No API key is needed from you. Your documents are processed in memory and sent to the selected provider; check its data policy before sharing sensitive material.</p>
+          <button id="analyze" class="analyze-button" type="button" disabled>
+            <span>Put it to the test</span><span class="button-arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </section>
+
+      <dialog id="error-dialog" class="error-dialog" aria-labelledby="error-title">
+        <div class="dialog-top">
+          <p class="eyebrow"><span class="eyebrow-rule"></span> REQUEST NEEDS ATTENTION</p>
+          <button id="close-error" class="icon-button dialog-close" type="button" aria-label="Close error dialog">×</button>
+        </div>
+        <h2 id="error-title">The debate couldn’t start</h2>
+        <p id="error-message" class="dialog-message"></p>
+        <p id="error-code" class="dialog-code" hidden></p>
+        <div class="dialog-fixes">
+          <p class="section-label">THINGS TO CHECK</p>
+          <ol id="error-steps"></ol>
+        </div>
+        <p class="dialog-footnote">Your uploaded documents are processed in memory. Review your provider’s data policy before sending sensitive material.</p>
+        <button id="error-ok" class="analyze-button dialog-action" type="button">Got it</button>
+      </dialog>
+
+      <section id="progress" class="progress-panel" aria-live="polite" hidden>
+        <div class="progress-top">
+          <div><span class="live-dot"></span><span id="progress-title">DEBATE IN SESSION</span></div>
+          <span id="progress-count" class="progress-count">01 / 04</span>
+        </div>
+        <div class="progress-track"><span id="progress-bar"></span></div>
+        <p id="progress-detail">Gathering evidence...</p>
+        <ul id="progress-steps" class="progress-steps"></ul>
+      </section>
+
+      <section id="report" class="report" aria-live="polite" hidden></section>
+
+      <section class="method">
+        <p class="eyebrow"><span class="eyebrow-rule"></span> HOW IT WORKS</p>
+        <div class="method-grid">
+          <article><span class="method-number">01</span><h2>Find the evidence</h2><p>Web research surfaces relevant sources and competing findings.</p></article>
+          <article><span class="method-number">02</span><h2>Make the case</h2><p>Distinct personalities take turns agreeing, opposing, and challenging the previous speaker.</p></article>
+          <article><span class="method-number">03</span><h2>Audit the claims</h2><p>A final auditor weighs claims against sources and makes uncertainty visible.</p></article>
+        </div>
+      </section>
+    </main>
+
+    <footer><span>ARGUEAI</span><span>Seek the truth. Not the win.</span></footer>
+  </body>
+</html>
