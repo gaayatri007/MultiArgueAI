@@ -7,6 +7,18 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - key: SPEAKER_API_KEY
+        sync: false
+      - key: NVIDIA_MODEL
+        sync: false
+      - key: NVIDIA_SPEAKER_MODEL
+        sync: false
+      - key: NVIDIA_CITATION_MODEL
+        sync: false
+      - key: CITATION_API_KEY
+        sync: false
+      - key: MISTRAL_MODEL
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: ANTHROPIC_API_KEY

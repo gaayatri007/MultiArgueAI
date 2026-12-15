@@ -9,6 +9,26 @@ const PROVIDERS = Object.freeze({
       style: "Builds the strongest possible case for the topic, but must concede one real weakness and never fabricate evidence.",
     },
   },
+  nvidia: {
+    label: "NVIDIA NIM",
+    defaultModel: "qwen/qwen4-35b-a3b",
+    persona: {
+      id: "advocate",
+      name: "The Advocate",
+      stance: "AGREE",
+      style: "Builds the strongest possible case for the topic, but must concede one real weakness and never fabricate evidence.",
+    },
+  },
+  mistral: {
+    label: "Mistral AI",
+    defaultModel: "mistral-small-latest",
+    persona: {
+      id: "advocate",
+      name: "The Advocate",
+      stance: "AGREE",
+      style: "Builds the strongest possible case for the topic, but must concede one real weakness and never fabricate evidence.",
+    },
+  },
   anthropic: {
     label: "Anthropic Claude",
     defaultModel: "claude-sonnet-5-5",
@@ -43,6 +63,9 @@ const PROVIDERS = Object.freeze({
 
 const ENDPOINTS = {
   gemini: "https://generativelanguage.googleapis.com/v1beta/interactions",
+  nvidia: "https://integrate.api.nvidia.com/v1/chat/completions",
+  mistral: "https://api.mistral.ai/v1/chat/completions",
+  mistralConversations: "https://api.mistral.ai/v1/conversations",
   anthropic: "https://api.anthropic.com/v1/messages",
   xai: "https://api.x.ai/v1/responses",
   openai: "https://api.openai.com/v1/responses",
@@ -52,7 +75,7 @@ function providerError(provider, response, data, apiKey) {
   const providerName = PROVIDERS[provider].label;
   const error = data.error || {};
   const code = error.status || error.type || error.code || data.code || "unknown";
-  const detail = error.message || data.message || "";
+  const detail = typeof error === "string" ? error : error.message || data.message || "";
   const safeDetail = typeof detail === "string"
     ? detail
       .replaceAll(apiKey, "[redacted]")
@@ -60,7 +83,10 @@ function providerError(provider, response, data, apiKey) {
       .slice(0, 280)
     : "";
   const suffix = safeDetail ? ` Provider detail: ${safeDetail}` : "";
-  const message = response.status === 401 || response.status === 403
+  const invalidXaiKey = provider === "xai"
+    && response.status === 400
+    && /incorrect api key|invalid api key/i.test(detail);
+  const message = response.status === 401 || response.status === 403 || invalidXaiKey
     ? `${providerName} rejected this API key or account access. Check that the key matches the selected provider.${suffix}`
     : response.status === 429
       ? `${providerName} rate limit or usage quota reached (${code}). Check the provider's usage, billing, and rate limits.${suffix}`
@@ -84,7 +110,18 @@ function normalizeSources(sources) {
     try {
       const url = new URL(source.url);
       if (url.protocol === "https:" || url.protocol === "http:") {
-        unique.set(url.href, { title: source.title || url.hostname, url: url.href });
+        unique.set(url.href, {
+          title: source.title || url.hostname,
+          url: url.href,
+          ...(typeof source.snippet === "string" && source.snippet.trim()
+            ? { snippet: source.snippet.trim().slice(0, 1200) }
+            : typeof source.description === "string" && source.description.trim()
+              ? { snippet: source.description.trim().slice(0, 1200) }
+              : {}),
+          ...(typeof source.publishedAt === "string" && source.publishedAt.trim()
+            ? { publishedAt: source.publishedAt.trim().slice(0, 80) }
+            : {}),
+        });
       }
     } catch {
       // Ignore malformed citation URLs returned by a provider.
@@ -133,14 +170,14 @@ function getResponsesSources(response) {
   for (const item of response.output || []) {
     if (item.type === "web_search_call") {
       for (const source of item.action?.sources || []) {
-        sources.push({ title: source.title, url: source.url });
+        sources.push({ title: source.title, url: source.url, snippet: source.snippet, publishedAt: source.published_at });
       }
     }
     if (item.type === "message") {
       for (const content of item.content || []) {
         for (const citation of content.annotations || []) {
           if (citation.type === "url_citation" && citation.url) {
-            sources.push({ title: citation.title, url: citation.url });
+            sources.push({ title: citation.title, url: citation.url, snippet: citation.snippet });
           }
         }
       }
@@ -150,7 +187,7 @@ function getResponsesSources(response) {
     if (typeof citation === "string") {
       sources.push({ url: citation });
     } else if (citation?.url) {
-      sources.push({ title: citation.title, url: citation.url });
+      sources.push({ title: citation.title, url: citation.url, snippet: citation.snippet });
     }
   }
   return sources;
@@ -179,12 +216,35 @@ function getAnthropicSources(response) {
   return sources;
 }
 
-async function postJson(url, headers, body, provider, apiKey) {
+function getMistralConversation(response) {
+  const outputs = response.outputs || [];
+  const content = outputs
+    .filter((output) => output.type === "message.output")
+    .flatMap((output) => output.content || []);
+  return {
+    text: content
+      .filter((item) => item.type === "text")
+      .map((item) => item.text || "")
+      .join("\n")
+      .trim(),
+    sources: content
+      .filter((item) => item.type === "tool_reference" && item.url)
+      .map((item) => ({
+        title: item.title,
+        url: item.url,
+        ...(typeof item.snippet === "string" ? { snippet: item.snippet } : {}),
+      })),
+  };
+}
+
+async function postJson(url, headers, body, provider, apiKey, signal) {
   const response = await fetch(url, {
     method: "POST",
     headers: { ...headers, "content-type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(120_000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(120_000)])
+      : AbortSignal.timeout(120_000),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw providerError(provider, response, data, apiKey);
@@ -195,6 +255,7 @@ async function callProvider(provider, apiKey, model, input, {
   webSearch = false,
   maxOutputTokens = 1800,
   outputSchema,
+  signal,
 } = {}) {
   if (!Object.hasOwn(PROVIDERS, provider)) {
     throw Object.assign(new Error("Choose a supported AI provider."), { status: 400 });
@@ -204,6 +265,35 @@ async function callProvider(provider, apiKey, model, input, {
   }
   if (typeof model !== "string" || !model.trim() || model.length > 120) {
     throw Object.assign(new Error("Enter a model name for the selected provider."), { status: 400 });
+  }
+  if (provider === "nvidia" && webSearch) {
+    throw Object.assign(new Error("Live web search is not available through NVIDIA NIM in this app."), {
+      publicMessage: "Live web search is not available through NVIDIA NIM in this app.",
+      provider,
+      status: 400,
+      code: "web_search_unavailable",
+    });
+  }
+
+  if (provider === "mistral" && webSearch) {
+    const response = await postJson(ENDPOINTS.mistralConversations, {
+      authorization: `Bearer ${apiKey}`,
+    }, {
+      model,
+      inputs: [{ role: "user", content: input }],
+      tools: [{ type: "web_search" }],
+      stream: false,
+      store: false,
+    }, provider, apiKey, signal);
+    const result = getMistralConversation(response);
+    if (!result.text) {
+      throw Object.assign(new Error(`${PROVIDERS[provider].label} returned an empty response.`), {
+        provider,
+        status: 502,
+        code: "empty_response",
+      });
+    }
+    return { text: result.text, sources: normalizeSources(result.sources) };
   }
 
   let response;
@@ -228,7 +318,7 @@ async function callProvider(provider, apiKey, model, input, {
     response = await postJson(ENDPOINTS.gemini, {
       "x-goog-api-key": apiKey,
       "api-revision": "2026-05-20",
-    }, body, provider, apiKey);
+    }, body, provider, apiKey, signal);
     if (response.status && response.status !== "completed") {
       throw Object.assign(new Error(`Gemini interaction ended with status "${response.status}".`), {
         provider,
@@ -249,9 +339,36 @@ async function callProvider(provider, apiKey, model, input, {
       ...(webSearch ? {
         tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 5 }],
       } : {}),
-    }, provider, apiKey);
+    }, provider, apiKey, signal);
     text = getAnthropicText(response);
     sources = getAnthropicSources(response);
+  } else if (provider === "nvidia") {
+    response = await postJson(ENDPOINTS.nvidia, {
+      authorization: `Bearer ${apiKey}`,
+    }, {
+      model,
+      messages: [{ role: "user", content: input }],
+      max_tokens: maxOutputTokens,
+      stream: false,
+    }, provider, apiKey, signal);
+    const content = response.choices?.[0]?.message?.content;
+    text = typeof content === "string" ? content.trim() : "";
+  } else if (provider === "mistral") {
+    response = await postJson(ENDPOINTS.mistral, {
+      authorization: `Bearer ${apiKey}`,
+    }, {
+      model,
+      messages: [{ role: "user", content: input }],
+      max_tokens: maxOutputTokens,
+      stream: false,
+      ...(outputSchema ? { response_format: { type: "json_object" } } : {}),
+    }, provider, apiKey, signal);
+    const content = response.choices?.[0]?.message?.content;
+    text = typeof content === "string"
+      ? content.trim()
+      : Array.isArray(content)
+        ? content.filter((item) => item.type === "text").map((item) => item.text || "").join("\n").trim()
+        : "";
   } else {
     response = await postJson(ENDPOINTS[provider], {
       authorization: `Bearer ${apiKey}`,
@@ -271,7 +388,7 @@ async function callProvider(provider, apiKey, model, input, {
           },
         },
       } : {}),
-    }, provider, apiKey);
+    }, provider, apiKey, signal);
     text = getResponsesText(response);
     sources = getResponsesSources(response);
   }

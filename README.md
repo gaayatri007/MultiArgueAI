@@ -1,26 +1,55 @@
 # ArgueAI
 
-ArgueAI researches a question, runs configured AI personalities in a live adversarial conversation, and produces a balanced evidence audit with source links. Every turn can be regenerated in the browser. The app streams progress and does not persist questions, documents, or reports.
+ArgueAI is a browser-based, kawaii courtroom visual novel for exploring a topic through an AI multi-agent debate. Six mascot personas argue FOR and AGAINST while a human judge controls the pace and decides when the case is over. Live evidence links, the transcript, and the final ruling appear in the courtroom.
+
+Created by **Gaayatri and Gouri** for a fifth-semester Agentic AI project about multi-agent debate systems. The project was made with tools including Gemini, Gemini Notebook, GitHub Copilot in VS Code, and NVIDIA APIs. The mascots are fictional; any resemblance to real people or events is coincidental. ArgueAI is an educational demonstration, not legal or professional advice.
+
+Project repository: [github.com/gaayatri007/MultiArgueAI](https://github.com/gaayatri007/MultiArgueAI)
+
+## What it does
+
+- Researches a submitted topic with public news and scholarly search services, then prepares a source-grounded evidence brief.
+- Runs six distinct mascot personas in NVIDIA NIM mode (or the optional six-key xAI alignment mode), split between Team Pro and Team Con.
+- Gives each speaker a focused 75–150-word argument, shown with a typewriter effect and optional voice blips.
+- Keeps the debate going until the judge ends it. The judge can pause between turns, enable autoplay, call a mascot, or use the gavel to continue, ask the Owl for an evidence ruling, enter a human verdict, regenerate testimony, or quote and respond.
+- Shows the full transcript in the hearing record. AI requests use a rolling context of the latest 12 turns so longer hearings do not send an ever-growing prompt.
+- Opens cited sources in a full-screen evidence view. Some publishers block embedded previews; the original source link remains available.
+
+The full transcript lives in browser memory for the active hearing and is not saved across a page reload. AI provider quotas, network availability, and provider context limits still apply.
 
 ## Run locally
 
-Requirements: Node.js 22.9 or newer. The ArgueAI owner configures provider API keys on the server.
+Requirements: Node.js 22.9 or newer.
 
-1. Copy `.env.example` to `.env`, set at least one provider key, and optionally set `APP_ACCESS_TOKEN`.
-2. Run `npm start` and open `http://localhost:3000`.
+1. Copy `.env.example` to `.env`.
+2. For the six-mascot NVIDIA setup, add your NVIDIA API key to `SPEAKER_API_KEY` and set `NVIDIA_MODEL` to a model ID available in your NVIDIA API Catalog account. An optional `APP_ACCESS_TOKEN` protects the debate endpoints with a shared access code.
+3. Install dependencies with `npm install`.
+4. Start the server with `npm start`.
+5. Open [http://localhost:3000/gemininotebook/](http://localhost:3000/gemininotebook/).
 
-Visitors submit a topic and optional documents. The server uses every configured provider as a distinct personality: Gemini is the Advocate, Claude is the Skeptic, xAI is the Provocateur, and OpenAI is the Auditor. If only one provider is configured, that provider runs two turns as the Advocate and Skeptic. Visitors never enter provider keys. The server sends the configured provider key only to that provider. Provider keys are read from environment variables and are never returned to the browser or logged.
+Keep `.env` private. API keys belong on the server, not in the browser or a commit. Do not paste keys into chats or support requests.
 
-When `APP_ACCESS_TOKEN` is configured, enter that access code in the app before starting a debate. Leave it unset for local development. Uploaded PDF, DOCX, TXT, and CSV files are extracted in memory and are not written to disk. The app forwards relevant document text to the selected provider, so review that provider's data policy before uploading sensitive documents.
+## AI providers and evidence search
 
-Create provider keys in the provider's console. Keep server keys secret and never include them in support requests.
+NVIDIA NIM is the recommended setup for the six mascot agents: one `SPEAKER_API_KEY` powers their turns. `NVIDIA_API_KEY` remains a supported legacy name. `NVIDIA_MODEL` selects the model; `NVIDIA_SPEAKER_MODEL` and `NVIDIA_CITATION_MODEL` can optionally select separate models for speakers and evidence work.
+
+Other supported providers are Gemini, Mistral, Anthropic, xAI, and OpenAI. Their keys and optional model overrides are listed in `.env.example`. The `CITATION_API_KEY` variable is a Mistral key alias, with `MISTRAL_API_KEY` retained as a legacy name. A separate citation key is not required for public web search.
+
+When NVIDIA is not configured, other provider combinations can run the standard debate personas. To run the six mascot alignments through xAI instead, configure all six keys (`EpKEY`, `EnKEY`, `LpKEY`, `LnKEY`, `NpKEY`, and `NnKEY`); if any alignment key is set, all six are required. The mapping and persona definitions are in [xai-alignments.js](./xai-alignments.js).
+
+The app fetches public news and research results from Google News RSS and OpenAlex. Gemini's optional Search grounding behavior is controlled by `GEMINI_WEB_SEARCH`: `auto` (default) retries without grounding if unavailable, `on` requires it, and `off` disables that Gemini grounding request. Search and AI providers receive the topic or context needed for their requests; review their data policies before submitting sensitive information.
+
+## Privacy and limits
+
+- Provider API keys are read server-side and are not returned to the browser.
+- Uploaded PDF, DOCX, TXT, and CSV files are extracted in memory. The app does not save hearings or uploaded documents to a database.
+- Topics are sent to public search services. Relevant uploaded document text is included in AI provider requests.
+- Upload limits: five documents, 5 MB per file, 10 MB combined, and 50,000 extracted text characters. Scanned PDFs require OCR and are not supported.
+- AI output and source links can be incomplete or incorrect. Verify important claims independently.
 
 ## Deploy on Render
 
-1. Push this project to a Git repository and create a Render Blueprint from it, or create a Node web service with the settings below.
-2. Set at least one provider key (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, or `OPENAI_API_KEY`) in Render.
-3. Set `APP_ACCESS_TOKEN` to a long, unique secret before exposing the service publicly. This protects the debate endpoint with a shared access code.
-4. Deploy. The included `render.yaml` configures the Node web service and `/health` check. Render provides the `PORT` environment variable.
+The included [render.yaml](./render.yaml) configures the Node web service and `/health` check. Push the repository to GitHub, create a Render Blueprint from it, and set the required provider variables in Render's environment settings. Set a long, unique `APP_ACCESS_TOKEN` before making a deployment public.
 
 Manual service settings:
 
@@ -29,21 +58,19 @@ Manual service settings:
 - Start command: `npm start`
 - Health check path: `/health`
 
-## Configuration
+## Configuration reference
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `GEMINI_API_KEY` | At least one provider key | — | Server-side Gemini key |
-| `ANTHROPIC_API_KEY` | At least one provider key | — | Server-side Claude key |
-| `XAI_API_KEY` | At least one provider key | — | Server-side xAI key |
-| `OPENAI_API_KEY` | At least one provider key | — | Server-side OpenAI key |
-| `GEMINI_MODEL` | No | `gemini-4-hydrogen` | Server default Gemini model |
-| `ANTHROPIC_MODEL` | No | `claude-sonnet-5-5` | Server default Claude model |
-| `XAI_MODEL` | No | `grok-4.7` | Server default xAI model |
-| `OPENAI_MODEL` | No | `gpt-5.4-mini` | Server default OpenAI model |
-| `APP_ACCESS_TOKEN` | Recommended in production | — | Shared code required to run debates when configured |
-| `PORT` | No | `3000` | HTTP port; set automatically by Render |
-
-Each debate uses one research call (with the provider's web-search tool), one sequential conversation turn per configured personality, and one evidence-auditor call. Regenerating a turn sends only that turn's conversation context and evidence, not the user's API key. Requests use stateless API options where supported. ArgueAI does not persist uploaded documents, questions, or reports. Provider, model, and network errors are surfaced in the interface.
-
-Uploads are limited to five documents, 5 MB per file, 10 MB combined, and 50,000 extracted text characters. Scanned PDFs require OCR and are not supported.
+| Variable | Purpose |
+| --- | --- |
+| `SPEAKER_API_KEY` | Preferred NVIDIA NIM key for mascot turns; `NVIDIA_API_KEY` is a legacy alias. |
+| `NVIDIA_MODEL` | NVIDIA model ID; required with an NVIDIA key unless `NVIDIA_SPEAKER_MODEL` is set. |
+| `NVIDIA_SPEAKER_MODEL` | Optional separate model ID for speaker turns. |
+| `NVIDIA_CITATION_MODEL` | Optional NVIDIA model ID for evidence briefs and Owl audits. |
+| `CITATION_API_KEY` | Optional Mistral key alias; `MISTRAL_API_KEY` is a legacy alias. |
+| `MISTRAL_MODEL` | Mistral model override. |
+| `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, `OPENAI_API_KEY` | Optional server-side provider keys. |
+| `EpKEY`, `EnKEY`, `LpKEY`, `LnKEY`, `NpKEY`, `NnKEY` | Optional six-key xAI mascot alignment mode; configure all six together. |
+| `GEMINI_WEB_SEARCH` | Gemini grounding mode: `auto`, `on`, or `off`. |
+| `GEMINI_MODEL`, `ANTHROPIC_MODEL`, `XAI_MODEL`, `OPENAI_MODEL` | Optional model overrides for those providers. |
+| `APP_ACCESS_TOKEN` | Optional shared access code required by debate endpoints when configured. |
+| `PORT` | HTTP port; defaults to `3000` and is provided by Render in deployment. |

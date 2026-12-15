@@ -1,0 +1,3438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <title>ArgueAI: Visual Novel Multi-Agent Debate Engine</title>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=JetBrains+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Nocturne base tokens */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Semantic */
+      --positive: #52d19c;
+      --warning: #dfaa5b;
+      --focus: #dfaa5b;
+
+      /* Fonts (2 families + 1 monospace) */
+      --font-headline: 'Silkscreen', 'JetBrains Mono', monospace;
+      --font-body: 'JetBrains Mono', monospace;
+      --font-label: 'JetBrains Mono', monospace;
+      --font-docket: 'EB Garamond', serif;
+
+      /* Type scale */
+      --display-size: clamp(1.35rem, 1.1rem + 1vw, 1.85rem);
+      --headline-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.3rem);
+      --subhead-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.1rem);
+      --body-size: clamp(0.875rem, 0.85rem + 0.15vw, 0.95rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* Shape & Nocturne effects */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.06);
+      --brass-glow: radial-gradient(circle at 88% 12%, rgba(223, 170, 91, 0.09), transparent 45%);
+      --sky-tint: color-mix(in srgb, var(--tertiary) 14%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 16%, transparent);
+
+      /* Courtroom pixel-art environment tokens */
+      --court-wall-top: #151824;
+      --court-wall-mid: #231916;
+      --court-wood-dark: #2c1910;
+      --court-wood-mid: #432618;
+      --court-wood-light: #5c3622;
+      --court-wood-grain: #1b0f09;
+      --court-floor-a: #24140d;
+      --court-floor-b: #1c0f0a;
+      --court-brass: #d9a043;
+      --court-brass-bright: #f5cd79;
+      --court-lamp-glow: rgba(255, 200, 110, 0.16);
+      --court-lamp-core: #ffe599;
+      --court-shadow: rgba(6, 8, 14, 0.65);
+
+      /* Team tokens */
+      --team-for: #52d19c;
+      --team-for-bg: rgba(18, 56, 42, 0.85);
+      --team-against: #f27474;
+      --team-against-bg: rgba(68, 22, 28, 0.85);
+
+      /* Antique Docket Parchment tokens */
+      --parchment-bg: #efe2c4;
+      --parchment-edge: #d8c296;
+      --parchment-ink: #221710;
+      --parchment-ink-muted: #5b4330;
+      --parchment-rule: #b89b6a;
+      --wax-seal: #9e2424;
+      --wax-seal-highlight: #c94141;
+
+      /* Custom Mascot Translucent Speech Box Tokens */
+      --speech-dragon-bg: rgba(14, 48, 36, 0.78);
+      --speech-dragon-border: #52d19c;
+      --speech-rabbit-bg: rgba(108, 32, 66, 0.78);
+      --speech-rabbit-border: #f594b8;
+      --speech-tortoise-bg: rgba(42, 52, 28, 0.78);
+      --speech-tortoise-border: #d4be7a;
+      --speech-cat-bg: rgba(10, 12, 18, 0.75);
+      --speech-cat-border: #dfaa5b;
+      --speech-goldfish-bg: rgba(128, 46, 20, 0.78);
+      --speech-goldfish-border: #ff9c5e;
+      --speech-pigeon-bg: rgba(42, 38, 66, 0.78);
+      --speech-pigeon-border: #9cb4f8;
+
+      /* Glassmorphism Evidence Card */
+      --glass-bg: rgba(17, 27, 46, 0.74);
+      --glass-border: rgba(223, 170, 91, 0.55);
+      --glass-shadow: 0 12px 28px rgba(5, 8, 15, 0.6);
+
+      /* Overlay & Ambient Tokens */
+      --dialogue-fade: rgba(10, 16, 29, 0.9);
+      --speech-inner-glow: rgba(255, 255, 255, 0.06);
+      --chip-dark-bg: rgba(10, 16, 29, 0.55);
+      --gavel-station-bg: rgba(10, 16, 29, 0.5);
+      --backdrop-scrim: rgba(6, 10, 18, 0.78);
+      --backdrop-scrim-deep: rgba(6, 10, 18, 0.84);
+      --parchment-vignette: rgba(139, 98, 52, 0.25);
+      --parchment-stage-bg: rgba(255, 250, 236, 0.68);
+      --parchment-chip-bg: rgba(91, 67, 48, 0.12);
+      --wax-border: rgba(42, 10, 10, 0.45);
+      --wax-shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header { position: static !important; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .pixel-art {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: var(--space-sm) var(--space-md) var(--space-md);
+      gap: var(--space-sm);
+    }
+
+    .app-shell * { min-width: 0; }
+
+    /* Top Header Bar */
+    .court-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      background-image: var(--brass-glow);
+      border: var(--hairline-strong);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      background: var(--primary-container);
+      border: 2px solid var(--primary);
+      border-radius: var(--rounded);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      color: var(--primary);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+    }
+
+    /* Persuasion Scale Meter */
+    .justice-meter {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 240px;
+      flex: 1;
+      max-width: 380px;
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+    }
+
+    .label-for { color: var(--team-for); }
+    .label-against { color: var(--team-against); }
+    .label-round { color: var(--primary); }
+
+    .meter-track {
+      height: 14px;
+      background: var(--team-against-bg);
+      border: 2px solid var(--outline);
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .meter-fill-for {
+      background: var(--team-for);
+      height: 100%;
+      width: 50%;
+      transition: width var(--dur-long) var(--ease-out);
+    }
+
+    .meter-notch {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--on-surface);
+      transform: translateX(-50%);
+    }
+
+    /* Header Action Buttons */
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .px-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .px-btn:hover:not(:disabled) {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .px-btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    .px-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .px-btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--court-brass-bright);
+    }
+
+    .px-btn-primary:hover:not(:disabled) {
+      background: var(--court-brass-bright);
+      color: var(--on-primary);
+    }
+
+    .px-btn-danger {
+      background: var(--team-against-bg);
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    /* Case Banner Strip */
+    .case-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+    }
+
+    .case-topic-display {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+    }
+
+    .case-tag {
+      padding: 2px var(--space-sm);
+      background: var(--brass-tint);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+      white-space: nowrap;
+    }
+
+    .engine-status-pill {
+      padding: 2px var(--space-sm);
+      background: var(--sky-tint);
+      border: 1px solid var(--tertiary);
+      color: var(--tertiary);
+      font-size: var(--label-size);
+      white-space: nowrap;
+    }
+
+    /* Main Courtroom Stage */
+    .courtroom-viewport {
+      position: relative;
+      background: var(--court-wall-top);
+      border: 3px solid var(--court-brass);
+      box-shadow: 0 16px 40px var(--court-shadow);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      min-height: 540px;
+      display: grid;
+      grid-template-rows: 1fr auto;
+    }
+
+    .courtroom-viewport.camera-shake {
+      animation: gavel-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes gavel-shake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, 6px); }
+      30% { transform: translate(8px, -6px); }
+      45% { transform: translate(-6px, -4px); }
+      60% { transform: translate(6px, 5px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+
+    /* Pixel Courtroom Backdrop */
+    .court-scene {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 180px minmax(0, 1fr);
+      grid-template-rows: 100px 1fr auto;
+      padding: var(--space-md) var(--space-lg) 0;
+      min-height: 410px;
+      background:
+        /* Wood wainscoted lower wall */
+        linear-gradient(to bottom,
+          var(--court-wall-top) 0%,
+          var(--court-wall-top) 48%,
+          var(--court-brass) 48%,
+          var(--court-brass) 49.2%,
+          var(--court-wood-mid) 49.2%,
+          var(--court-wood-dark) 74%,
+          var(--court-floor-a) 74%,
+          var(--court-floor-b) 100%
+        );
+    }
+
+    /* Pixel Wood Floor Plank Grid Overlay */
+    .court-floor-planks {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 26%;
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          transparent 0px,
+          transparent 58px,
+          var(--court-wood-grain) 58px,
+          var(--court-wood-grain) 62px
+        ),
+        repeating-linear-gradient(
+          0deg,
+          transparent 0px,
+          transparent 18px,
+          var(--court-wood-grain) 18px,
+          var(--court-wood-grain) 21px
+        );
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    /* Hanging Warm Light Fixtures */
+    .lamps-row {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: start;
+      justify-items: center;
+      position: relative;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .lamp-fixture {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      pointer-events: auto;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .lamp-cone {
+      position: absolute;
+      top: 44px;
+      width: 240px;
+      height: 300px;
+      background: radial-gradient(ellipse at top, var(--court-lamp-glow) 0%, transparent 72%);
+      clip-path: polygon(40% 0%, 60% 0%, 100% 100%, 0% 100%);
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .lamp-fixture.dimmed .lamp-cone {
+      opacity: 0.22;
+    }
+
+    /* Secret Framed Owl Portrait on Center Wall */
+    .owl-wall-column {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      padding-top: var(--space-lg);
+      position: relative;
+    }
+
+    .owl-frame-btn {
+      position: relative;
+      padding: var(--space-sm);
+      background: var(--court-wood-dark);
+      border: 4px solid var(--court-brass);
+      box-shadow: inset 0 0 0 3px var(--court-wood-grain), 0 8px 18px var(--court-shadow);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+
+    .owl-frame-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--court-brass-bright);
+    }
+
+    .owl-plaque {
+      font-family: var(--font-headline);
+      font-size: 0.62rem;
+      color: var(--court-brass-bright);
+      background: var(--court-wood-grain);
+      padding: 2px 6px;
+      border: 1px solid var(--court-brass);
+      letter-spacing: 0.04em;
+    }
+
+    .owl-hoot-bubble {
+      position: absolute;
+      top: -18px;
+      right: -36px;
+      background: var(--parchment-bg);
+      color: var(--parchment-ink);
+      border: 2px solid var(--parchment-ink);
+      padding: 2px 8px;
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .owl-hoot-bubble.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* U-Tables & Team Side Columns */
+    .team-wing {
+      grid-row: 2 / 4;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      position: relative;
+      z-index: 5;
+      padding-bottom: var(--space-md);
+    }
+
+    .team-wing-for { grid-column: 1; }
+    .team-wing-against { grid-column: 3; }
+
+    .team-banner {
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+      padding: 3px var(--space-sm);
+      border: 2px solid;
+      margin-bottom: var(--space-md);
+      letter-spacing: 0.05em;
+      background: var(--surface-container);
+    }
+
+    .team-banner-for {
+      color: var(--team-for);
+      border-color: var(--team-for);
+    }
+
+    .team-banner-against {
+      color: var(--team-against);
+      border-color: var(--team-against);
+    }
+
+    .mascots-lineup {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      width: 100%;
+      max-width: 440px;
+      align-items: end;
+      position: relative;
+      z-index: 2;
+      padding: 0 var(--space-sm);
+      margin-bottom: -14px;
+    }
+
+    .mascot-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    .mascot-sprite-wrap {
+      position: relative;
+      transition: transform var(--dur-short) var(--ease-out), filter var(--dur-short) var(--ease-out);
+    }
+
+    .mascot-slot.active-speaker .mascot-sprite-wrap {
+      transform: translateY(-10px) scale(1.08);
+      filter: drop-shadow(0 0 12px var(--court-lamp-core));
+    }
+
+    .mascot-slot:not(.active-speaker) .mascot-sprite-wrap {
+      opacity: 0.88;
+    }
+
+    .mascot-slot.shocked .mascot-sprite-wrap {
+      animation: mascot-jump 260ms var(--ease-out);
+    }
+
+    @keyframes mascot-jump {
+      0% { transform: translateY(0); }
+      40% { transform: translateY(-14px); }
+      100% { transform: translateY(0); }
+    }
+
+    .mascot-nameplate {
+      margin-top: 2px;
+      padding: 2px 6px;
+      font-family: var(--font-headline);
+      font-size: 0.65rem;
+      background: var(--court-wood-grain);
+      border: 1px solid var(--court-brass);
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+
+    .mascot-slot.active-speaker .mascot-nameplate {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Floating Glassmorphism Evidence Card Above Mascot Head */
+    .evidence-float {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      width: 240px;
+      padding: var(--space-sm);
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      border-radius: var(--rounded);
+      text-align: left;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .evidence-float.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .evidence-float-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-headline);
+      font-size: 0.65rem;
+      color: var(--primary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .evidence-float-title {
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0 0 2px;
+      line-height: 1.25;
+    }
+
+    .evidence-float-src {
+      font-size: 0.68rem;
+      color: var(--tertiary);
+      margin: 0;
+    }
+
+    /* Pixel-Art U-Table */
+    .u-table {
+      width: 100%;
+      max-width: 450px;
+      height: 54px;
+      position: relative;
+      z-index: 3;
+      background:
+        linear-gradient(to bottom,
+          var(--court-wood-light) 0%,
+          var(--court-wood-light) 26%,
+          var(--court-brass) 26%,
+          var(--court-brass) 32%,
+          var(--court-wood-mid) 32%,
+          var(--court-wood-dark) 100%
+        );
+      border: 3px solid var(--court-wood-grain);
+      box-shadow: 0 8px 0 var(--court-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 12px var(--space-md) 0;
+    }
+
+    .u-table::before,
+    .u-table::after {
+      content: "";
+      position: absolute;
+      top: -18px;
+      width: 24px;
+      height: 22px;
+      background: var(--court-wood-light);
+      border: 3px solid var(--court-wood-grain);
+      border-bottom: none;
+    }
+
+    .u-table::before { left: -3px; }
+    .u-table::after { right: -3px; }
+
+    .table-prop {
+      width: 22px;
+      height: 14px;
+      background: var(--surface-container-high);
+      border: 2px solid var(--court-brass);
+    }
+
+    /* Visual Novel Speech Box Overlay (Bottom of Stage) */
+    .vn-dialogue-layer {
+      position: relative;
+      z-index: 15;
+      padding: var(--space-sm) var(--space-lg) var(--space-md);
+      background: linear-gradient(to top, var(--dialogue-fade) 0%, transparent 100%);
+    }
+
+    .speech-box {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      padding: var(--space-md);
+      border: 3px solid var(--primary);
+      background: var(--surface-container);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px var(--court-shadow), inset 0 0 0 2px var(--speech-inner-glow);
+      transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+      min-height: 132px;
+    }
+
+    /* Mascot-themed Translucent Speech Boxes */
+    .speech-box[data-speaker="dragon"] { background: var(--speech-dragon-bg); border-color: var(--speech-dragon-border); }
+    .speech-box[data-speaker="rabbit"] { background: var(--speech-rabbit-bg); border-color: var(--speech-rabbit-border); }
+    .speech-box[data-speaker="tortoise"] { background: var(--speech-tortoise-bg); border-color: var(--speech-tortoise-border); }
+    .speech-box[data-speaker="cat"] { background: var(--speech-cat-bg); border-color: var(--speech-cat-border); }
+    .speech-box[data-speaker="goldfish"] { background: var(--speech-goldfish-bg); border-color: var(--speech-goldfish-border); }
+    .speech-box[data-speaker="pigeon"] { background: var(--speech-pigeon-bg); border-color: var(--speech-pigeon-border); }
+
+    .bust-frame {
+      width: 100px;
+      height: 100px;
+      background: var(--background);
+      border: 3px solid var(--court-brass);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .speech-content {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .speaker-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .speaker-name {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+    }
+
+    .speaker-role {
+      font-size: var(--label-size);
+      color: var(--primary);
+      padding: 1px 6px;
+      background: var(--chip-dark-bg);
+      border: 1px solid var(--outline);
+    }
+
+    .speaker-team-chip {
+      font-family: var(--font-headline);
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border: 1px solid currentColor;
+    }
+
+    .speech-text {
+      margin: 0;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      line-height: 1.55;
+      min-height: 3.1em;
+      max-width: 72ch;
+    }
+
+    .speech-controls {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      align-items: stretch;
+    }
+
+    /* Foreground Judge's Desk + Interactive Draggable Gavel */
+    .judges-desk {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-lg);
+      background:
+        linear-gradient(to bottom,
+          var(--court-wood-light) 0%,
+          var(--court-wood-mid) 22%,
+          var(--court-wood-dark) 100%
+        );
+      border-top: 4px solid var(--court-brass);
+      position: relative;
+      z-index: 20;
+    }
+
+    .desk-status {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .desk-label {
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+      color: var(--court-brass-bright);
+    }
+
+    .desk-hint {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Interactive Gavel Rig */
+    .gavel-station {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-xs) var(--space-md);
+      background: var(--gavel-station-bg);
+      border: 2px solid var(--court-brass);
+      border-radius: var(--rounded);
+    }
+
+    .gavel-pad {
+      position: relative;
+      width: 148px;
+      height: 82px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .gavel-draggable {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-14deg);
+      cursor: grab;
+      transition: transform var(--dur-micro) var(--ease-out);
+      z-index: 4;
+    }
+
+    .gavel-draggable.dragging {
+      cursor: grabbing;
+      transition: none;
+    }
+
+    .gavel-block {
+      width: 72px;
+      height: 18px;
+      background: var(--court-wood-light);
+      border: 2px solid var(--court-brass);
+      box-shadow: 0 3px 0 var(--court-wood-grain);
+      z-index: 2;
+    }
+
+    .gavel-power-bar {
+      position: absolute;
+      left: 4px;
+      top: 6px;
+      bottom: 6px;
+      width: 8px;
+      background: var(--background);
+      border: 1px solid var(--outline);
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .gavel-power-fill {
+      width: 100%;
+      height: 15%;
+      background: var(--primary);
+      transition: height 60ms linear, background-color 60ms linear;
+    }
+
+    .desk-actions {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Moderator Interjection Menu (Triggered on Gavel Slam) */
+    .interjection-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop-scrim);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 60;
+    }
+
+    .interjection-overlay.open {
+      display: flex;
+    }
+
+    .interjection-panel {
+      width: 100%;
+      max-width: 620px;
+      background: var(--surface-container);
+      border: 3px solid var(--primary);
+      box-shadow: 0 20px 50px var(--court-shadow);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .interjection-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .interjection-card-btn {
+      min-height: 68px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      border: 2px solid var(--outline);
+      color: var(--on-surface);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .interjection-card-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+
+    .interjection-card-btn strong {
+      font-family: var(--font-headline);
+      font-size: var(--body-size);
+      color: var(--primary);
+    }
+
+    .interjection-card-btn span {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .subpanel-box {
+      padding: var(--space-md);
+      background: var(--background);
+      border: var(--hairline-strong);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .swap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    /* Antique Court File Docket Parchment (Case Initialization Modal) */
+    .docket-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop-scrim-deep);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 80;
+    }
+
+    .docket-overlay.open {
+      display: flex;
+    }
+
+    .docket-parchment {
+      width: 100%;
+      max-width: 680px;
+      background: var(--parchment-bg);
+      color: var(--parchment-ink);
+      border: 4px solid var(--court-wood-mid);
+      box-shadow:
+        inset 0 0 0 3px var(--parchment-edge),
+        inset 0 0 42px var(--parchment-vignette),
+        0 24px 60px var(--court-shadow);
+      padding: var(--space-xl);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .docket-rivet {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--court-brass);
+      border: 2px solid var(--court-wood-grain);
+    }
+
+    .rivet-tl { top: 10px; left: 10px; }
+    .rivet-tr { top: 10px; right: 10px; }
+    .rivet-bl { bottom: 10px; left: 10px; }
+    .rivet-br { bottom: 10px; right: 10px; }
+
+    .docket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      border-bottom: 2px solid var(--parchment-rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .docket-title {
+      margin: 0;
+      font-family: var(--font-docket);
+      font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+      font-weight: 700;
+      color: var(--parchment-ink);
+      line-height: 1.1;
+    }
+
+    .docket-kicker {
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+      color: var(--wax-seal);
+      margin-bottom: 4px;
+    }
+
+    .wax-seal-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--rounded-full);
+      background: radial-gradient(circle at 35% 35%, var(--wax-seal-highlight), var(--wax-seal));
+      border: 3px dashed var(--wax-border);
+      color: var(--parchment-bg);
+      font-family: var(--font-headline);
+      font-size: 0.65rem;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      flex-shrink: 0;
+      transform: rotate(-8deg);
+      box-shadow: 0 4px 8px var(--wax-shadow);
+    }
+
+    .docket-lead {
+      margin: 0;
+      font-family: var(--font-docket);
+      font-size: 1.15rem;
+      color: var(--parchment-ink-muted);
+    }
+
+    /* Custom Quill Writing Area */
+    .quill-field-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .docket-field-label {
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+      color: var(--parchment-ink);
+    }
+
+    .quill-input-stage {
+      position: relative;
+      background: var(--parchment-stage-bg);
+      border: 2px solid var(--parchment-ink-muted);
+      padding: var(--space-md);
+      min-height: 92px;
+      cursor: none;
+    }
+
+    .docket-textarea {
+      width: 100%;
+      min-height: 64px;
+      background: transparent;
+      border: none;
+      color: var(--parchment-ink);
+      font-family: var(--font-docket);
+      font-size: 1.35rem;
+      font-weight: 600;
+      line-height: 1.35;
+      resize: none;
+      outline: none;
+      caret-color: transparent;
+      cursor: none;
+    }
+
+    .quill-cursor {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      pointer-events: none;
+      transform: translate(-3px, -28px);
+      transition: left 60ms linear, top 60ms linear;
+      z-index: 6;
+    }
+
+    .quill-cursor.writing {
+      animation: quill-scritch 110ms linear infinite alternate;
+    }
+
+    @keyframes quill-scritch {
+      0% { transform: translate(-3px, -28px) rotate(-6deg); }
+      100% { transform: translate(-1px, -30px) rotate(6deg); }
+    }
+
+    .feather-particle {
+      position: absolute;
+      pointer-events: none;
+      width: 10px;
+      height: 6px;
+      background: var(--parchment-bg);
+      border: 1px solid var(--parchment-ink-muted);
+      z-index: 7;
+      animation: feather-drift 650ms var(--ease-out) forwards;
+    }
+
+    @keyframes feather-drift {
+      0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+      100% { opacity: 0; transform: translate(-26px, -36px) rotate(-42deg) scale(0.6); }
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .preset-chip {
+      min-height: 36px;
+      padding: 4px var(--space-sm);
+      background: var(--parchment-chip-bg);
+      border: 1px solid var(--parchment-ink-muted);
+      color: var(--parchment-ink);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      background: var(--parchment-ink);
+      color: var(--parchment-bg);
+    }
+
+    .docket-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 2px solid var(--parchment-rule);
+    }
+
+    .docket-submit-btn {
+      min-height: 46px;
+      padding: var(--space-sm) var(--space-lg);
+      background: var(--wax-seal);
+      color: var(--parchment-bg);
+      border: 2px solid var(--parchment-ink);
+      font-family: var(--font-headline);
+      font-size: var(--body-size);
+      cursor: pointer;
+    }
+
+    .docket-submit-btn:hover {
+      background: var(--wax-seal-highlight);
+    }
+
+    /* Settings, BYOK & About Modal + Transcript Drawer */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop-scrim);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 90;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 660px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface-container);
+      border: 3px solid var(--primary);
+      box-shadow: 0 24px 60px var(--court-shadow);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: var(--hairline-strong);
+      padding-bottom: var(--space-sm);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      color: var(--primary);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-group label {
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+
+    .field-control {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-size: var(--body-size);
+    }
+
+    .info-box {
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-left: 4px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      font-size: var(--label-size);
+    }
+
+    .transcript-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      max-height: 50vh;
+      overflow-y: auto;
+    }
+
+    .transcript-entry {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-left: 4px solid var(--primary);
+      border-top: var(--hairline);
+      border-right: var(--hairline);
+      border-bottom: var(--hairline);
+    }
+
+    .transcript-entry.stricken {
+      opacity: 0.5;
+      text-decoration: line-through;
+      border-left-color: var(--error);
+    }
+
+    .form-feedback {
+      font-size: var(--label-size);
+      color: var(--positive);
+      min-height: 1.2em;
+    }
+
+    .form-feedback.error {
+      color: var(--error);
+    }
+
+    /* Responsive Layout */
+    @media (max-width: 960px) {
+      .court-scene {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 80px auto auto auto;
+        gap: var(--space-md);
+        padding: var(--space-sm);
+      }
+      .owl-wall-column { grid-column: 1; grid-row: 2; padding-top: 0; }
+      .team-wing-for { grid-column: 1; grid-row: 3; }
+      .team-wing-against { grid-column: 1; grid-row: 4; }
+      .speech-box { grid-template-columns: 80px minmax(0, 1fr); }
+      .speech-controls { grid-column: 1 / -1; flex-direction: row; }
+      .judges-desk { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell { padding: var(--space-xs); }
+      .form-grid, .interjection-grid, .swap-grid { grid-template-columns: 1fr; }
+      .docket-parchment { padding: var(--space-md); }
+      .evidence-float { width: 190px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Courtroom HUD -->
+    <header class="court-header">
+      <div class="brand-block">
+        <div class="brand-badge" aria-hidden="true">
+          <canvas id="brand-icon-canvas" class="pixel-art" width="32" height="32"></canvas>
+        </div>
+        <div>
+          <h1 class="brand-title">ArgueAI</h1>
+          <p class="brand-sub">Visual Novel Multi-Agent Debate Engine</p>
+        </div>
+      </div>
+
+      <div class="justice-meter" aria-label="Court persuasion balance">
+        <div class="meter-labels">
+          <span class="label-for" id="score-for-label">FOR 50%</span>
+          <span class="label-round" id="round-counter">ROUND 1</span>
+          <span class="label-against" id="score-against-label">AGAINST 50%</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill-for" id="meter-fill-for"></div>
+          <div class="meter-notch"></div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="px-btn" id="btn-mute" onclick="toggleMute()">
+          <span id="mute-label">SFX: ON</span>
+        </button>
+        <button type="button" class="px-btn" onclick="openTranscriptModal()">
+          <span>TRANSCRIPT</span>
+        </button>
+        <button type="button" class="px-btn" onclick="openDocketModal()">
+          <span>NEW DOCKET</span>
+        </button>
+        <button type="button" class="px-btn" onclick="openSettingsModal()" aria-label="Settings and About ArgueAI">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="6" y="1" width="4" height="2"/>
+            <rect x="6" y="13" width="4" height="2"/>
+            <rect x="1" y="6" width="2" height="4"/>
+            <rect x="13" y="6" width="2" height="4"/>
+            <rect x="3" y="3" width="2" height="2"/>
+            <rect x="11" y="3" width="2" height="2"/>
+            <rect x="3" y="11" width="2" height="2"/>
+            <rect x="11" y="11" width="2" height="2"/>
+            <rect x="4" y="4" width="8" height="8"/>
+            <rect x="6" y="6" width="4" height="4" fill="var(--background)"/>
+          </svg>
+          <span>SETTINGS</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Active Motion Strip -->
+    <div class="case-strip">
+      <div class="case-topic-display">
+        <span class="case-tag" id="case-number-tag">DOCKET #042</span>
+        <strong id="active-topic-text">Should AI agents hold legal personhood in digital commerce?</strong>
+      </div>
+      <div class="engine-status-pill" id="engine-mode-badge">ENGINE: BUILT-IN MULTI-AGENT</div>
+    </div>
+
+    <!-- Main Courtroom Viewport -->
+    <main class="courtroom-viewport" id="courtroom-viewport">
+      <section class="court-scene" aria-label="Pixel art courtroom stage">
+        <div class="court-floor-planks" aria-hidden="true"></div>
+
+        <!-- 3 Warm Hanging Light Fixtures -->
+        <div class="lamps-row">
+          <button type="button" class="lamp-fixture" onclick="toggleLamp(this)" title="Toggle Left Light Fixture">
+            <canvas class="pixel-art lamp-canvas" width="48" height="48"></canvas>
+            <div class="lamp-cone" aria-hidden="true"></div>
+          </button>
+          <button type="button" class="lamp-fixture" onclick="toggleLamp(this)" title="Toggle Center Light Fixture">
+            <canvas class="pixel-art lamp-canvas" width="48" height="48"></canvas>
+            <div class="lamp-cone" aria-hidden="true"></div>
+          </button>
+          <button type="button" class="lamp-fixture" onclick="toggleLamp(this)" title="Toggle Right Light Fixture">
+            <canvas class="pixel-art lamp-canvas" width="48" height="48"></canvas>
+            <div class="lamp-cone" aria-hidden="true"></div>
+          </button>
+        </div>
+
+        <!-- Team FOR U-Table (Left): Dragon, Pink Rabbit, Tortoise -->
+        <div class="team-wing team-wing-for">
+          <div class="team-banner team-banner-for">TEAM FOR • PROPOSITION</div>
+          <div class="mascots-lineup" id="lineup-for">
+            <button type="button" class="mascot-slot" id="slot-dragon" onclick="inspectOrFloor('dragon')">
+              <div class="evidence-float" id="evidence-dragon">
+                <div class="evidence-float-head">
+                  <span id="ev-badge-dragon">EXHIBIT A</span>
+                  <span>GROUNDED</span>
+                </div>
+                <p class="evidence-float-title" id="ev-title-dragon"></p>
+                <p class="evidence-float-src" id="ev-src-dragon"></p>
+              </div>
+              <div class="mascot-sprite-wrap">
+                <canvas id="sprite-dragon" class="pixel-art" width="96" height="112"></canvas>
+              </div>
+              <span class="mascot-nameplate">IGNIS • DRAGON</span>
+            </button>
+
+            <button type="button" class="mascot-slot" id="slot-rabbit" onclick="inspectOrFloor('rabbit')">
+              <div class="evidence-float" id="evidence-rabbit">
+                <div class="evidence-float-head">
+                  <span id="ev-badge-rabbit">EXHIBIT B</span>
+                  <span>GROUNDED</span>
+                </div>
+                <p class="evidence-float-title" id="ev-title-rabbit"></p>
+                <p class="evidence-float-src" id="ev-src-rabbit"></p>
+              </div>
+              <div class="mascot-sprite-wrap">
+                <canvas id="sprite-rabbit" class="pixel-art" width="96" height="112"></canvas>
+              </div>
+              <span class="mascot-nameplate">PIP • RABBIT</span>
+            </button>
+
+            <button type="button" class="mascot-slot" id="slot-tortoise" onclick="inspectOrFloor('tortoise')">
+              <div class="evidence-float" id="evidence-tortoise">
+                <div class="evidence-float-head">
+                  <span id="ev-badge-tortoise">EXHIBIT C</span>
+                  <span>GROUNDED</span>
+                </div>
+                <p class="evidence-float-title" id="ev-title-tortoise"></p>
+                <p class="evidence-float-src" id="ev-src-tortoise"></p>
+              </div>
+              <div class="mascot-sprite-wrap">
+                <canvas id="sprite-tortoise" class="pixel-art" width="96" height="112"></canvas>
+              </div>
+              <span class="mascot-nameplate">ALDEN • TORTOISE</span>
+            </button>
+          </div>
+          <div class="u-table" aria-hidden="true">
+            <div class="table-prop"></div>
+            <div class="table-prop"></div>
+          </div>
+        </div>
+
+        <!-- Secret Framed Owl Portrait on Back Wall -->
+        <div class="owl-wall-column">
+          <button type="button" class="owl-frame-btn" id="owl-frame-btn" onclick="pokeSecretOwl()" title="Secret Wall Portrait: Honorable Owl">
+            <div class="owl-hoot-bubble" id="owl-hoot-bubble">WHO?!</div>
+            <canvas id="owl-portrait-canvas" class="pixel-art" width="84" height="84"></canvas>
+            <span class="owl-plaque">HON. OWL</span>
+          </button>
+        </div>
+
+        <!-- Team AGAINST U-Table (Right): Black Cat, Goldfish, Pigeon -->
+        <div class="team-wing team-wing-against">
+          <div class="team-banner team-banner-against">TEAM AGAINST • OPPOSITION</div>
+          <div class="mascots-lineup" id="lineup-against">
+            <button type="button" class="mascot-slot" id="slot-cat" onclick="inspectOrFloor('cat')">
+              <div class="evidence-float" id="evidence-cat">
+                <div class="evidence-float-head">
+                  <span id="ev-badge-cat">EXHIBIT D</span>
+                  <span>GROUNDED</span>
+                </div>
+                <p class="evidence-float-title" id="ev-title-cat"></p>
+                <p class="evidence-float-src" id="ev-src-cat"></p>
+              </div>
+              <div class="mascot-sprite-wrap">
+                <canvas id="sprite-cat" class="pixel-art" width="96" height="112"></canvas>
+              </div>
+              <span class="mascot-nameplate">NYX • BLACK CAT</span>
+            </button>
+
+            <button type="button" class="mascot-slot" id="slot-goldfish" onclick="inspectOrFloor('goldfish')">
+              <div class="evidence-float" id="evidence-goldfish">
+                <div class="evidence-float-head">
+                  <span id="ev-badge-goldfish">EXHIBIT E</span>
+                  <span>GROUNDED</span>
+                </div>
+                <p class="evidence-float-title" id="ev-title-goldfish"></p>
+                <p class="evidence-float-src" id="ev-src-goldfish"></p>
+              </div>
+              <div class="mascot-sprite-wrap">
+                <canvas id="sprite-goldfish" class="pixel-art" width="96" height="112"></canvas>
+              </div>
+              <span class="mascot-nameplate">FINLEY • GOLDFISH</span>
+            </button>
+
+            <button type="button" class="mascot-slot" id="slot-pigeon" onclick="inspectOrFloor('pigeon')">
+              <div class="evidence-float" id="evidence-pigeon">
+                <div class="evidence-float-head">
+                  <span id="ev-badge-pigeon">EXHIBIT F</span>
+                  <span>GROUNDED</span>
+                </div>
+                <p class="evidence-float-title" id="ev-title-pigeon"></p>
+                <p class="evidence-float-src" id="ev-src-pigeon"></p>
+              </div>
+              <div class="mascot-sprite-wrap">
+                <canvas id="sprite-pigeon" class="pixel-art" width="96" height="112"></canvas>
+              </div>
+              <span class="mascot-nameplate">COO-PER • PIGEON</span>
+            </button>
+          </div>
+          <div class="u-table" aria-hidden="true">
+            <div class="table-prop"></div>
+            <div class="table-prop"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Visual Novel Dialogue & Bust Portrait HUD -->
+      <section class="vn-dialogue-layer" aria-label="Speaker dialogue">
+        <div class="speech-box" id="speech-box" data-speaker="dragon">
+          <div class="bust-frame">
+            <canvas id="bust-portrait-canvas" class="pixel-art" width="96" height="96"></canvas>
+          </div>
+          <div class="speech-content">
+            <div class="speaker-meta">
+              <strong class="speaker-name" id="speaker-name">Ignis (Dragon)</strong>
+              <span class="speaker-role" id="speaker-role">Draconic Rhetorician</span>
+              <span class="speaker-team-chip label-for" id="speaker-team-chip">TEAM FOR</span>
+            </div>
+            <p class="speech-text" id="speech-text">Court awaits the filing of today's docket motion…</p>
+          </div>
+          <div class="speech-controls">
+            <button type="button" class="px-btn px-btn-primary" id="btn-next-turn" onclick="advanceTurn()">NEXT TURN</button>
+            <button type="button" class="px-btn" id="btn-auto-toggle" onclick="toggleAutoPlay()">AUTO: OFF</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Foreground Judge's Desk & Draggable Gavel -->
+      <section class="judges-desk" aria-label="Judge overseer controls">
+        <div class="desk-status">
+          <span class="desk-label">JUDGE'S BENCH • OVERSEER DESK</span>
+          <span class="desk-hint" id="gavel-hint">Drag gavel up &amp; slam down (or press Slam Gavel) to silence &amp; interject!</span>
+        </div>
+
+        <div class="gavel-station">
+          <div class="gavel-pad" id="gavel-pad">
+            <div class="gavel-power-bar" aria-hidden="true">
+              <div class="gavel-power-fill" id="gavel-power-fill"></div>
+            </div>
+            <div class="gavel-draggable" id="gavel-draggable" role="button" tabindex="0" aria-label="Draggable wooden gavel. Drag up and slam down to interrupt.">
+              <canvas id="gavel-canvas" class="pixel-art" width="76" height="48"></canvas>
+            </div>
+            <div class="gavel-block" aria-hidden="true"></div>
+          </div>
+          <button type="button" class="px-btn px-btn-danger" id="btn-slam-gavel" onclick="triggerGavelSlam(1)">
+            SLAM GAVEL
+          </button>
+        </div>
+
+        <div class="desk-actions">
+          <button type="button" class="px-btn" onclick="openVerdictModal()">RENDER VERDICT</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Moderator Interjection Menu (Opened on Gavel Slam) -->
+  <div class="interjection-overlay" id="interjection-overlay" role="dialog" aria-modal="true" aria-labelledby="interject-title">
+    <div class="interjection-panel">
+      <div class="modal-head">
+        <h2 class="modal-title" id="interject-title">ORDER IN THE COURT! — OVERSEER INTERJECTION</h2>
+        <button type="button" class="px-btn" onclick="closeInterjectionMenu()">RESUME</button>
+      </div>
+      <p style="margin:0; font-size: var(--body-size); color: var(--on-surface-variant);">
+        Speaker <strong id="interject-target-name" style="color: var(--primary);">Ignis</strong> has been silenced. Choose your judicial ruling:
+      </p>
+
+      <div class="interjection-grid">
+        <button type="button" class="interjection-card-btn" onclick="applyInterjection('concede')">
+          <strong>CONCEDE POINT</strong>
+          <span>Accept argument (+12% momentum to speaker's team) and invite rebuttal.</span>
+        </button>
+        <button type="button" class="interjection-card-btn" onclick="showSubpanel('disprove')">
+          <strong>DISPROVE CLAIM</strong>
+          <span>Flag a logical flaw or enter a judicial rebuttal (-10% to speaker).</span>
+        </button>
+        <button type="button" class="interjection-card-btn" onclick="applyInterjection('disregard')">
+          <strong>DISREGARD / STRIKE</strong>
+          <span>Strike statement from the court transcript and advance turn.</span>
+        </button>
+        <button type="button" class="interjection-card-btn" onclick="showSubpanel('swap')">
+          <strong>SWAP SPEAKER</strong>
+          <span>Yield the floor immediately to any chosen mascot on either U-table.</span>
+        </button>
+      </div>
+
+      <!-- Disprove Subpanel -->
+      <div class="subpanel-box" id="subpanel-disprove" style="display:none;">
+        <div class="field-group">
+          <label for="disprove-reason-input">JUDICIAL OBJECTION REASON</label>
+          <input type="text" id="disprove-reason-input" class="field-control" value="Unverified premise — lacks empirical cost analysis.">
+        </div>
+        <div class="preset-row">
+          <button type="button" class="px-btn" onclick="setDisprovePreset('False Equivalence')">False Equivalence</button>
+          <button type="button" class="px-btn" onclick="setDisprovePreset('Missing Cost Analysis')">Missing Cost Analysis</button>
+          <button type="button" class="px-btn" onclick="setDisprovePreset('Circular Reasoning')">Circular Reasoning</button>
+        </div>
+        <button type="button" class="px-btn px-btn-primary" onclick="submitDisprove()">CONFIRM OBJECTION</button>
+      </div>
+
+      <!-- Swap Speaker Subpanel -->
+      <div class="subpanel-box" id="subpanel-swap" style="display:none;">
+        <span style="font-family: var(--font-headline); font-size: var(--label-size); color: var(--tertiary);">SELECT NEXT MASCOT TO ADDRESS THE COURT:</span>
+        <div class="swap-grid">
+          <button type="button" class="px-btn" onclick="swapToSpeaker('dragon')">IGNIS (FOR)</button>
+          <button type="button" class="px-btn" onclick="swapToSpeaker('rabbit')">PIP (FOR)</button>
+          <button type="button" class="px-btn" onclick="swapToSpeaker('tortoise')">ALDEN (FOR)</button>
+          <button type="button" class="px-btn" onclick="swapToSpeaker('cat')">NYX (AGAINST)</button>
+          <button type="button" class="px-btn" onclick="swapToSpeaker('goldfish')">FINLEY (AGAINST)</button>
+          <button type="button" class="px-btn" onclick="swapToSpeaker('pigeon')">COO-PER (AGAINST)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Case Initialization: Antique Court File Docket Parchment -->
+  <div class="docket-overlay open" id="docket-overlay" role="dialog" aria-modal="true" aria-labelledby="docket-title">
+    <div class="docket-parchment">
+      <div class="docket-rivet rivet-tl" aria-hidden="true"></div>
+      <div class="docket-rivet rivet-tr" aria-hidden="true"></div>
+      <div class="docket-rivet rivet-bl" aria-hidden="true"></div>
+      <div class="docket-rivet rivet-br" aria-hidden="true"></div>
+
+      <div class="docket-header">
+        <div>
+          <div class="docket-kicker">COURT OF MULTI-AGENT DISCOURSE • DOCKET #042</div>
+          <h2 class="docket-title" id="docket-title">Antique Case Filing Docket</h2>
+        </div>
+        <div class="wax-seal-badge" aria-hidden="true">ARGUE<br>AI<br>SEAL</div>
+      </div>
+
+      <p class="docket-lead">
+        Inscribe today's debate motion upon the court parchment. Team FOR (Dragon, Pink Rabbit, Tortoise) and Team AGAINST (Black Cat, Goldfish, Pigeon) await your gavel.
+      </p>
+
+      <div class="quill-field-wrap">
+        <label class="docket-field-label" for="docket-topic-input">TODAY'S DEBATE MOTION (TYPE WITH QUILL • BACKSPACE SHEDS FEATHERS)</label>
+        <div class="quill-input-stage" id="quill-input-stage">
+          <textarea
+            id="docket-topic-input"
+            class="docket-textarea"
+            rows="2"
+            maxlength="160"
+            oninput="handleDocketInput(event)"
+            onkeydown="handleDocketKeydown(event)"
+          >Should AI agents hold legal personhood in digital commerce?</textarea>
+
+          <!-- Custom Pixel Quill Cursor -->
+          <div class="quill-cursor" id="quill-cursor" aria-hidden="true">
+            <canvas id="quill-canvas" class="pixel-art" width="34" height="34"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="docket-field-label" style="margin-bottom: var(--space-xs);">OR SELECT A SEALED CASE PRESET:</div>
+        <div class="preset-row">
+          <button type="button" class="preset-chip" onclick="loadDocketPreset('Should AI agents hold legal personhood in digital commerce?')">AI Legal Personhood</button>
+          <button type="button" class="preset-chip" onclick="loadDocketPreset('Should cities ban private cars from downtown cores?')">Ban Downtown Cars</button>
+          <button type="button" class="preset-chip" onclick="loadDocketPreset('Is permanent remote work healthier for society than offices?')">Permanent Remote Work</button>
+          <button type="button" class="preset-chip" onclick="loadDocketPreset('Should universal basic income replace traditional welfare?')">Universal Basic Income</button>
+        </div>
+      </div>
+
+      <div id="docket-error" class="form-feedback error" aria-live="polite"></div>
+
+      <div class="docket-footer">
+        <span style="font-size: var(--label-size); color: var(--parchment-ink-muted);">Tip: Press Slam Gavel anytime during debate to interject.</span>
+        <button type="button" class="docket-submit-btn" onclick="startCaseFromDocket()">CALL COURT TO ORDER</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings, BYOK & About Modal -->
+  <div class="modal-overlay" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="settings-title">SETTINGS &amp; ABOUT ARGUEAI</h2>
+        <button type="button" class="px-btn" onclick="closeSettingsModal()">CLOSE</button>
+      </div>
+
+      <div class="info-box">
+        <strong style="color: var(--primary); font-family: var(--font-headline);">PROJECT OVERVIEW &amp; DISCLAIMER</strong>
+        <span>Built using Gemini Notebook multi-agent architecture.</span>
+        <span>Disclaimer: All characters are fictional and any resemblance is coincidental.</span>
+        <span>Repository Placeholder: <strong id="repo-text">github.com/argueai/argueai-courtroom-engine</strong>
+          <button type="button" class="px-btn" style="min-height:32px; margin-left: var(--space-xs);" onclick="copyRepoPlaceholder()">COPY PATH</button>
+        </span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label for="byok-provider">API PROVIDER MODE (BYOK)</label>
+          <select id="byok-provider" class="field-control" onchange="onProviderChange()">
+            <option value="built-in">Built-in Courtroom Engine (Sandbox Offline)</option>
+            <option value="groq">BYOK: Groq (Llama-3.3-70B-Versatile)</option>
+            <option value="openrouter">BYOK: OpenRouter (Multi-Model Router)</option>
+            <option value="gemini">BYOK: Google Gemini (2.5 Flash)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="byok-model">MODEL IDENTIFIER</label>
+          <input type="text" id="byok-model" class="field-control" value="argueai-court-v1">
+        </div>
+
+        <div class="field-group">
+          <label for="byok-key">PROVIDER API KEY (SAVED IN APP STATE)</label>
+          <input type="password" id="byok-key" class="field-control" placeholder="Optional key for VS Code export">
+        </div>
+
+        <div class="field-group">
+          <label for="debate-intensity">RHETORICAL INTENSITY</label>
+          <select id="debate-intensity" class="field-control">
+            <option value="balanced">Balanced Parliamentary</option>
+            <option value="fiery">Fiery Cross-Examination</option>
+            <option value="academic">Academic Grounded Citations</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="settings-feedback" class="form-feedback" aria-live="polite"></div>
+
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:var(--space-sm); border-top:var(--hairline-strong); padding-top:var(--space-md);">
+        <button type="button" class="px-btn" onclick="exportVsCodeBundle()">EXPORT VS CODE MODULE (.JSON)</button>
+        <button type="button" class="px-btn px-btn-primary" onclick="saveSettings()">SAVE CONFIGURATION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Court Transcript & Verdict Modal -->
+  <div class="modal-overlay" id="transcript-modal" role="dialog" aria-modal="true" aria-labelledby="transcript-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="transcript-title">OFFICIAL COURT TRANSCRIPT &amp; VERDICT</h2>
+        <button type="button" class="px-btn" onclick="closeTranscriptModal()">CLOSE</button>
+      </div>
+      <div id="verdict-summary-banner" class="info-box" style="display:none;"></div>
+      <div class="transcript-list" id="transcript-list"></div>
+      <div style="display:flex; justify-content:space-between; gap:var(--space-sm);">
+        <button type="button" class="px-btn" onclick="exportTranscriptTxt()">EXPORT TRANSCRIPT (.TXT)</button>
+        <button type="button" class="px-btn px-btn-primary" onclick="closeTranscriptModal()">RETURN TO BENCH</button>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. WEB AUDIO API RETRO SYNTHESIZER (Quill, Gavel, Mascot Blips, Owl, Chime)
+    // =========================================================================
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+
+      ensureCtx() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+
+      playQuillScratch() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const dur = 0.038;
+        const bufSize = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.45));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2400 + Math.random() * 900, now);
+        filter.Q.value = 3.2;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(now);
+      },
+
+      playFeatherBackspace() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const dur = 0.08;
+        const bufSize = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1900, now);
+        filter.frequency.exponentialRampToValueAtTime(520, now + dur);
+        filter.Q.value = 2.0;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(now);
+      },
+
+      playGavelSlam(power = 1) {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const p = Math.max(0.5, Math.min(1.2, power));
+
+        // 1. Sharp wood crack transient
+        const crackDur = 0.045;
+        const crackBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * crackDur), ctx.sampleRate);
+        const cData = crackBuf.getChannelData(0);
+        for (let i = 0; i < cData.length; i++) {
+          cData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (cData.length * 0.25));
+        }
+        const crackSrc = ctx.createBufferSource();
+        crackSrc.buffer = crackBuf;
+        const crackFilter = ctx.createBiquadFilter();
+        crackFilter.type = 'bandpass';
+        crackFilter.frequency.value = 950;
+        crackFilter.Q.value = 1.4;
+        const crackGain = ctx.createGain();
+        crackGain.gain.setValueAtTime(0.55 * p, now);
+        crackGain.gain.exponentialRampToValueAtTime(0.001, now + crackDur);
+        crackSrc.connect(crackFilter);
+        crackFilter.connect(crackGain);
+        crackGain.connect(ctx.destination);
+        crackSrc.start(now);
+
+        // 2. Heavy wooden desk thud
+        const osc = ctx.createOscillator();
+        const bodyGain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220 * p, now);
+        osc.frequency.exponentialRampToValueAtTime(54, now + 0.16);
+        bodyGain.gain.setValueAtTime(0.65 * p, now);
+        bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(bodyGain);
+        bodyGain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+
+        // 3. Courtroom slapback echo
+        const echoOsc = ctx.createOscillator();
+        const echoGain = ctx.createGain();
+        echoOsc.type = 'sine';
+        echoOsc.frequency.setValueAtTime(140, now + 0.085);
+        echoOsc.frequency.exponentialRampToValueAtTime(62, now + 0.22);
+        echoGain.gain.setValueAtTime(0.18 * p, now + 0.085);
+        echoGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        echoOsc.connect(echoGain);
+        echoGain.connect(ctx.destination);
+        echoOsc.start(now + 0.085);
+        echoOsc.stop(now + 0.24);
+      },
+
+      playCharacterBlip(agentId) {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        if (agentId === 'dragon') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(132 + Math.random() * 24, now);
+          osc.frequency.exponentialRampToValueAtTime(108, now + 0.045);
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 640;
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(lp);
+          lp.connect(gain);
+        } else if (agentId === 'rabbit') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(600 + Math.random() * 110, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.032);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+          osc.connect(gain);
+        } else if (agentId === 'tortoise') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190 + Math.random() * 18, now);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          osc.connect(gain);
+        } else if (agentId === 'cat') {
+          // Purr-mew pitch slide
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(420 + Math.random() * 55, now);
+          osc.frequency.exponentialRampToValueAtTime(325, now + 0.048);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.052);
+          osc.connect(gain);
+        } else if (agentId === 'goldfish') {
+          // Bubbly bloop
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(410 + Math.random() * 80, now);
+          osc.frequency.exponentialRampToValueAtTime(840, now + 0.045);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+          osc.connect(gain);
+        } else {
+          // Pigeon double chirp
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(380, now);
+          osc.frequency.setValueAtTime(455, now + 0.02);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.044);
+          osc.connect(gain);
+        }
+
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      },
+
+      playEvidenceChime() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.055);
+          gain.gain.setValueAtTime(0.08, now + i * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.055);
+          osc.stop(now + i * 0.055 + 0.15);
+        });
+      },
+
+      playOwlHoot() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [0, 0.16].forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(idx === 0 ? 520 : 440, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 480 : 370, now + offset + 0.12);
+          gain.gain.setValueAtTime(0.09, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.13);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.14);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 2. PROCEDURAL PIXEL-ART SPRITE ENGINE (Standing Poses, Busts, Props, Owl)
+    // =========================================================================
+    const MASCOTS = {
+      dragon: {
+        id: 'dragon',
+        name: 'Ignis',
+        species: 'Dragon',
+        role: 'Draconic Rhetorician',
+        team: 'FOR',
+        colors: {
+          body: '#2d8a63',
+          shade: '#1c5c42',
+          belly: '#e6b85c',
+          horn: '#f2ece1',
+          suit: '#162821',
+          tie: '#d94848',
+          eye: '#ffd166',
+          outline: '#09120e'
+        }
+      },
+      rabbit: {
+        id: 'rabbit',
+        name: 'Pip',
+        species: 'Pink Rabbit',
+        role: 'Empathetic Ethicist',
+        team: 'FOR',
+        colors: {
+          body: '#f29bc1',
+          shade: '#cf6f9a',
+          belly: '#fde3ee',
+          horn: '#ffffff',
+          suit: '#4c213a',
+          tie: '#7cc4e8',
+          eye: '#1c1118',
+          outline: '#240b18'
+        }
+      },
+      tortoise: {
+        id: 'tortoise',
+        name: 'Alden',
+        species: 'Tortoise',
+        role: 'Constitutional Historian',
+        team: 'FOR',
+        colors: {
+          body: '#7fa161',
+          shade: '#506b3a',
+          belly: '#cbb279',
+          horn: '#dfaa5b',
+          suit: '#3c4a2e',
+          tie: '#b84a39',
+          eye: '#171c12',
+          outline: '#161b10'
+        }
+      },
+      cat: {
+        id: 'cat',
+        name: 'Nyx',
+        species: 'Black Cat',
+        role: 'Skeptical Pragmatist',
+        team: 'AGAINST',
+        colors: {
+          body: '#1d212e',
+          shade: '#0f121a',
+          belly: '#343b52',
+          horn: '#e38fa7',
+          suit: '#12141c',
+          tie: '#dfaa5b',
+          eye: '#ffd166',
+          outline: '#05060a'
+        }
+      },
+      goldfish: {
+        id: 'goldfish',
+        name: 'Finley',
+        species: 'Goldfish',
+        role: 'Lateral Futurist',
+        team: 'AGAINST',
+        colors: {
+          body: '#ff8243',
+          shade: '#d65224',
+          belly: '#ffd09b',
+          horn: '#7cc4e8',
+          suit: '#223a59',
+          tie: '#52d19c',
+          eye: '#111827',
+          outline: '#291008'
+        }
+      },
+      pigeon: {
+        id: 'pigeon',
+        name: 'Coo-per',
+        species: 'Pigeon',
+        role: 'Streetwise Realist',
+        team: 'AGAINST',
+        colors: {
+          body: '#7e8ba3',
+          shade: '#505b70',
+          belly: '#a88bc9',
+          horn: '#f0b849',
+          suit: '#2c3045',
+          tie: '#e07a5f',
+          eye: '#f97316',
+          outline: '#12141f'
+        }
+      }
+    };
+
+    function px(ctx, x, y, w, h, color, scale = 4) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
+    }
+
+    function drawStandingMascot(canvas, agentId, pose = 'idle', mouthOpen = false) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const m = MASCOTS[agentId];
+      const c = m.colors;
+      const s = 4; // 24x28 grid -> 96x112
+      const bobY = (pose === 'speaking' && mouthOpen) ? -1 : 0;
+
+      // Ground shadow
+      px(ctx, 6, 26, 12, 2, 'rgba(0,0,0,0.35)', s);
+
+      // Torso / Lawyer Coat
+      px(ctx, 7, 15 + bobY, 10, 10, c.suit, s);
+      px(ctx, 6, 16 + bobY, 1, 8, c.outline, s);
+      px(ctx, 17, 16 + bobY, 1, 8, c.outline, s);
+      // Shirt & Tie
+      px(ctx, 10, 15 + bobY, 4, 6, '#f2ece1', s);
+      px(ctx, 11, 16 + bobY, 2, 6, c.tie, s);
+
+      // Species-specific silhouette features
+      if (agentId === 'dragon') {
+        // Wings behind back
+        px(ctx, 3, 14 + bobY, 3, 6, c.shade, s);
+        px(ctx, 18, 14 + bobY, 3, 6, c.shade, s);
+        // Horns
+        px(ctx, 7, 3 + bobY, 2, 3, c.horn, s);
+        px(ctx, 15, 3 + bobY, 2, 3, c.horn, s);
+        // Snout & Head
+        px(ctx, 7, 6 + bobY, 10, 9, c.body, s);
+        px(ctx, 8, 11 + bobY, 8, 4, c.belly, s);
+      } else if (agentId === 'rabbit') {
+        // Tall pink ears
+        px(ctx, 8, 1 + bobY, 2, 6, c.body, s);
+        px(ctx, 14, 1 + bobY, 2, 6, c.body, s);
+        px(ctx, 9, 2 + bobY, 1, 4, c.belly, s);
+        px(ctx, 14, 2 + bobY, 1, 4, c.belly, s);
+        // Round head
+        px(ctx, 7, 7 + bobY, 10, 8, c.body, s);
+        px(ctx, 8, 12 + bobY, 8, 3, c.belly, s);
+      } else if (agentId === 'tortoise') {
+        // Domed shell peeking behind shoulders
+        px(ctx, 5, 13 + bobY, 14, 9, c.shade, s);
+        px(ctx, 6, 14 + bobY, 12, 7, c.body, s);
+        px(ctx, 7, 15 + bobY, 10, 9, c.suit, s);
+        px(ctx, 10, 15 + bobY, 4, 5, '#f2ece1', s);
+        px(ctx, 11, 16 + bobY, 2, 5, c.tie, s);
+        // Head
+        px(ctx, 8, 6 + bobY, 8, 9, c.body, s);
+        // Gold spectacles rim
+        px(ctx, 8, 9 + bobY, 3, 2, c.horn, s);
+        px(ctx, 13, 9 + bobY, 3, 2, c.horn, s);
+      } else if (agentId === 'cat') {
+        // Pointy ears
+        px(ctx, 7, 4 + bobY, 3, 3, c.body, s);
+        px(ctx, 14, 4 + bobY, 3, 3, c.body, s);
+        px(ctx, 8, 5 + bobY, 1, 2, c.horn, s);
+        px(ctx, 15, 5 + bobY, 1, 2, c.horn, s);
+        // Sleek head + whiskers
+        px(ctx, 7, 7 + bobY, 10, 8, c.body, s);
+        px(ctx, 5, 11 + bobY, 2, 1, '#9ba8bf', s);
+        px(ctx, 17, 11 + bobY, 2, 1, '#9ba8bf', s);
+      } else if (agentId === 'goldfish') {
+        // Top fin crest & side fins
+        px(ctx, 10, 3 + bobY, 4, 3, c.shade, s);
+        px(ctx, 4, 16 + bobY, 3, 4, c.shade, s);
+        px(ctx, 17, 16 + bobY, 3, 4, c.shade, s);
+        // Round orange head + bubble monocle
+        px(ctx, 7, 6 + bobY, 10, 9, c.body, s);
+        px(ctx, 9, 12 + bobY, 6, 3, c.belly, s);
+      } else if (agentId === 'pigeon') {
+        // Head crest & iridescent neck ruff
+        px(ctx, 8, 6 + bobY, 8, 9, c.body, s);
+        px(ctx, 8, 13 + bobY, 8, 2, c.belly, s);
+        // Orange beak
+        px(ctx, 11, 10 + bobY, 2, 3, c.horn, s);
+      }
+
+      // Arms (Idle vs Pointing vs Shocked)
+      if (pose === 'pointing') {
+        // Pointing diagonally up!
+        const dir = m.team === 'FOR' ? 1 : -1;
+        if (dir > 0) {
+          px(ctx, 17, 13 + bobY, 4, 2, c.body, s);
+          px(ctx, 20, 11 + bobY, 2, 2, c.horn, s);
+          px(ctx, 5, 17 + bobY, 2, 5, c.suit, s);
+        } else {
+          px(ctx, 3, 13 + bobY, 4, 2, c.body, s);
+          px(ctx, 2, 11 + bobY, 2, 2, c.horn, s);
+          px(ctx, 17, 17 + bobY, 2, 5, c.suit, s);
+        }
+      } else if (pose === 'shocked') {
+        // Arms thrown up in shock!
+        px(ctx, 4, 12, 2, 5, c.body, s);
+        px(ctx, 18, 12, 2, 5, c.body, s);
+      } else {
+        px(ctx, 5, 17 + bobY, 2, 5, c.suit, s);
+        px(ctx, 17, 17 + bobY, 2, 5, c.suit, s);
+      }
+
+      // Eyes (Normal vs Shocked Bulging Eyes!)
+      if (pose === 'shocked') {
+        // Huge 3x3 bulging white sclera + tiny pinpoint pupil + shock bolts
+        px(ctx, 7, 8, 4, 4, '#ffffff', s);
+        px(ctx, 13, 8, 4, 4, '#ffffff', s);
+        px(ctx, 9, 9, 1, 2, '#0a0a0a', s);
+        px(ctx, 14, 9, 1, 2, '#0a0a0a', s);
+        // Sweat drop + jagged shock lines
+        px(ctx, 4, 6, 2, 2, '#ffd166', s);
+        px(ctx, 18, 6, 2, 2, '#ffd166', s);
+        px(ctx, 19, 9, 1, 3, '#7cc4e8', s);
+        // Wide O mouth
+        px(ctx, 11, 13, 2, 2, '#111111', s);
+      } else {
+        px(ctx, 8, 9 + bobY, 2, 2, '#ffffff', s);
+        px(ctx, 14, 9 + bobY, 2, 2, '#ffffff', s);
+        px(ctx, 9, 9 + bobY, 1, 2, c.eye === '#ffffff' ? '#111' : '#090909', s);
+        px(ctx, 14, 9 + bobY, 1, 2, c.eye === '#ffffff' ? '#111' : '#090909', s);
+
+        // Mouth
+        if (pose === 'speaking' && mouthOpen) {
+          px(ctx, 10, 12 + bobY, 4, 2, '#2a090d', s);
+        } else {
+          px(ctx, 10, 13 + bobY, 4, 1, c.outline, s);
+        }
+      }
+    }
+
+    function drawBustPortrait(canvas, agentId, mouthOpen = false, shocked = false) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const m = MASCOTS[agentId];
+      const c = m.colors;
+      const s = 3; // 32x32 grid -> 96x96
+
+      // Background subtle court gradient stripes
+      px(ctx, 0, 0, 32, 32, '#0e1626', s);
+      px(ctx, 0, 26, 32, 6, '#17243c', s);
+
+      // Shoulders & Suit
+      px(ctx, 5, 22, 22, 10, c.suit, s);
+      px(ctx, 12, 22, 8, 10, '#f2ece1', s);
+      px(ctx, 14, 23, 4, 9, c.tie, s);
+
+      // Head base
+      px(ctx, 8, 8, 16, 14, c.body, s);
+      px(ctx, 9, 17, 14, 5, c.belly, s);
+
+      // Species features
+      if (agentId === 'dragon') {
+        px(ctx, 8, 2, 3, 6, c.horn, s);
+        px(ctx, 21, 2, 3, 6, c.horn, s);
+        px(ctx, 10, 8, 12, 2, c.shade, s);
+      } else if (agentId === 'rabbit') {
+        px(ctx, 9, 0, 4, 9, c.body, s);
+        px(ctx, 19, 0, 4, 9, c.body, s);
+        px(ctx, 10, 1, 2, 7, c.belly, s);
+        px(ctx, 20, 1, 2, 7, c.belly, s);
+      } else if (agentId === 'tortoise') {
+        px(ctx, 5, 19, 22, 5, c.shade, s);
+        px(ctx, 9, 11, 6, 4, c.horn, s);
+        px(ctx, 17, 11, 6, 4, c.horn, s);
+        px(ctx, 15, 12, 2, 1, c.horn, s);
+      } else if (agentId === 'cat') {
+        px(ctx, 8, 3, 4, 5, c.body, s);
+        px(ctx, 20, 3, 4, 5, c.body, s);
+        px(ctx, 9, 5, 2, 3, c.horn, s);
+        px(ctx, 21, 5, 2, 3, c.horn, s);
+        px(ctx, 4, 16, 4, 1, '#9ba8bf', s);
+        px(ctx, 24, 16, 4, 1, '#9ba8bf', s);
+      } else if (agentId === 'goldfish') {
+        px(ctx, 13, 3, 6, 5, c.shade, s);
+        px(ctx, 5, 12, 3, 5, c.shade, s);
+        px(ctx, 24, 12, 3, 5, c.shade, s);
+        px(ctx, 18, 10, 6, 6, c.horn, s);
+      } else if (agentId === 'pigeon') {
+        px(ctx, 13, 4, 6, 4, c.shade, s);
+        px(ctx, 9, 20, 14, 3, c.belly, s);
+        px(ctx, 14, 15, 4, 4, c.horn, s);
+      }
+
+      // Eyes
+      if (shocked) {
+        px(ctx, 9, 11, 5, 5, '#ffffff', s);
+        px(ctx, 18, 11, 5, 5, '#ffffff', s);
+        px(ctx, 11, 13, 2, 2, '#050505', s);
+        px(ctx, 19, 13, 2, 2, '#050505', s);
+      } else {
+        px(ctx, 10, 12, 4, 3, '#ffffff', s);
+        px(ctx, 18, 12, 4, 3, '#ffffff', s);
+        px(ctx, 12, 12, 2, 3, '#0a0a0a', s);
+        px(ctx, 19, 12, 2, 3, '#0a0a0a', s);
+      }
+
+      // Mouth flap
+      if (shocked) {
+        px(ctx, 14, 18, 4, 3, '#22060a', s);
+      } else if (mouthOpen) {
+        px(ctx, 13, 18, 6, 3, '#2a080d', s);
+        px(ctx, 14, 20, 4, 1, '#f27474', s);
+      } else {
+        px(ctx, 13, 19, 6, 1, c.outline, s);
+      }
+    }
+
+    function drawSecretOwl(canvas, shocked = false, blink = false) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const s = 3.5; // 24x24 -> 84x84
+      // Velvet burgundy portrait backdrop
+      px(ctx, 0, 0, 24, 24, '#36151e', s);
+      px(ctx, 2, 2, 20, 20, '#4a1e29', s);
+
+      // Owl ear tufts & head
+      px(ctx, 5, 3, 3, 3, '#8c6239', s);
+      px(ctx, 16, 3, 3, 3, '#8c6239', s);
+      px(ctx, 6, 5, 12, 14, '#a67c52', s);
+      px(ctx, 7, 13, 10, 7, '#e6d5b8', s);
+
+      // Facial disc
+      px(ctx, 6, 7, 5, 5, '#d6c19c', s);
+      px(ctx, 13, 7, 5, 5, '#d6c19c', s);
+
+      if (shocked) {
+        // Bulging alert eyes + flared wings
+        px(ctx, 3, 12, 3, 7, '#704b27', s);
+        px(ctx, 18, 12, 3, 7, '#704b27', s);
+        px(ctx, 6, 7, 5, 5, '#ffffff', s);
+        px(ctx, 13, 7, 5, 5, '#ffffff', s);
+        px(ctx, 8, 9, 1, 2, '#0a0a0a', s);
+        px(ctx, 15, 9, 1, 2, '#0a0a0a', s);
+        // Open beak
+        px(ctx, 11, 11, 2, 3, '#dfaa5b', s);
+        px(ctx, 11, 12, 2, 2, '#2b0909', s);
+      } else {
+        if (blink) {
+          px(ctx, 7, 9, 3, 1, '#2b180b', s);
+          px(ctx, 14, 9, 3, 1, '#2b180b', s);
+        } else {
+          px(ctx, 7, 8, 3, 3, '#ffd166', s);
+          px(ctx, 14, 8, 3, 3, '#ffd166', s);
+          px(ctx, 8, 9, 1, 1, '#0a0a0a', s);
+          px(ctx, 15, 9, 1, 1, '#0a0a0a', s);
+        }
+        px(ctx, 11, 11, 2, 2, '#dfaa5b', s);
+      }
+    }
+
+    function drawStaticProps() {
+      // Brand scales icon
+      const brandCanvas = document.getElementById('brand-icon-canvas');
+      if (brandCanvas) {
+        const ctx = brandCanvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const s = 2; // 16x16
+        px(ctx, 7, 2, 2, 11, '#dfaa5b', s);
+        px(ctx, 4, 13, 8, 2, '#dfaa5b', s);
+        px(ctx, 2, 4, 12, 1, '#f5cd79', s);
+        px(ctx, 2, 5, 1, 3, '#9ba8bf', s);
+        px(ctx, 13, 5, 1, 3, '#9ba8bf', s);
+        px(ctx, 1, 8, 4, 2, '#52d19c', s);
+        px(ctx, 11, 8, 4, 2, '#f27474', s);
+      }
+
+      // Hanging Warm Light Fixtures
+      document.querySelectorAll('.lamp-canvas').forEach((canvas) => {
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const s = 3; // 16x16 -> 48x48
+        px(ctx, 7, 0, 2, 5, '#8c6b32', s);
+        px(ctx, 6, 5, 4, 2, '#dfaa5b', s);
+        px(ctx, 4, 7, 8, 3, '#b88332', s);
+        px(ctx, 3, 10, 10, 2, '#f5cd79', s);
+        px(ctx, 5, 12, 6, 2, '#ffe599', s);
+      });
+
+      // Pixel Gavel
+      const gavelCanvas = document.getElementById('gavel-canvas');
+      if (gavelCanvas) {
+        const ctx = gavelCanvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const s = 4; // 19x12 -> 76x48
+        // Wooden handle
+        px(ctx, 7, 5, 11, 2, '#8a522e', s);
+        px(ctx, 16, 4, 3, 4, '#dfaa5b', s);
+        // Hammer head + brass bands
+        px(ctx, 2, 1, 6, 10, '#5c3622', s);
+        px(ctx, 3, 2, 4, 8, '#7a492e', s);
+        px(ctx, 2, 2, 6, 1, '#dfaa5b', s);
+        px(ctx, 2, 9, 6, 1, '#dfaa5b', s);
+      }
+
+      // Pixel Quill
+      const quillCanvas = document.getElementById('quill-canvas');
+      if (quillCanvas) {
+        const ctx = quillCanvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const s = 2; // 17x17 -> 34x34
+        // Nib
+        px(ctx, 1, 15, 2, 2, '#221710', s);
+        px(ctx, 2, 13, 2, 2, '#dfaa5b', s);
+        // Shaft & white-cream feather barbs
+        px(ctx, 4, 11, 2, 2, '#e6d5b8', s);
+        px(ctx, 5, 8, 4, 4, '#ffffff', s);
+        px(ctx, 7, 5, 5, 5, '#f2ece1', s);
+        px(ctx, 10, 2, 5, 5, '#ffffff', s);
+        px(ctx, 12, 1, 4, 3, '#dfaa5b', s);
+      }
+    }
+
+    // =========================================================================
+    // 3. MULTI-AGENT DEBATE ENGINE & DYNAMIC GROUNDED TOPIC GENERATOR
+    // =========================================================================
+    const TURN_ORDER = ['dragon', 'cat', 'rabbit', 'goldfish', 'tortoise', 'pigeon'];
+
+    const appState = {
+      caseNumber: 42,
+      topic: 'Should AI agents hold legal personhood in digital commerce?',
+      round: 1,
+      turnIndex: 0,
+      scoreFor: 50,
+      scoreAgainst: 50,
+      activeSpeaker: 'dragon',
+      isTyping: false,
+      autoPlay: false,
+      interrupted: false,
+      muted: false,
+      transcript: [],
+      settings: {
+        provider: 'built-in',
+        model: 'argueai-court-v1',
+        apiKey: '',
+        intensity: 'balanced'
+      }
+    };
+
+    let typeTimer = null;
+    let autoTimer = null;
+    let mouthFrame = false;
+    let owlBlinkTimer = null;
+    let activeEvidenceTimeout = null;
+
+    function buildGroundedTurns(topic) {
+      const clean = topic.trim().replace(/\?+$/, '');
+      const intensity = appState.settings.intensity;
+      const fieryPrefix = intensity === 'fiery' ? 'Make no mistake—' : '';
+
+      return [
+        {
+          agentId: 'dragon',
+          text: `${fieryPrefix}When we ask "${clean}?", we are debating whether accountability scales with modern velocity. Recognizing structured responsibility prevents corporate shell games before crises ignite!`,
+          evidence: {
+            badge: 'EXHIBIT A-1',
+            title: 'Liability Attribution in Autonomous Systems',
+            source: 'Journal of Algorithmic Governance, Sec. 4.2'
+          },
+          deltaFor: 4
+        },
+        {
+          agentId: 'cat',
+          text: `How convenient for the defense, Ignis. Granting legal standing on "${clean}" creates an instant liability shield—letting human architects shrug and blame a non-human entity in court.`,
+          evidence: {
+            badge: 'EXHIBIT D-2',
+            title: 'Moral Hazard & Corporate Veil Piercing',
+            source: 'Comparative Law Review, Vol. 19'
+          },
+          deltaFor: -5
+        },
+        {
+          agentId: 'rabbit',
+          text: `Wait—let's look at the real communities affected by "${clean}"! Clear protections give everyday consumers predictable remedies, fair restitution, and dignity when disputes inevitably arise.`,
+          evidence: null,
+          deltaFor: 4
+        },
+        {
+          agentId: 'goldfish',
+          text: `Bloop! Hold on! Look at the historical bubble curve: every time systems optimize for "${clean}", edge-case failures spike 3× faster than regulators can read a 200-page brief!`,
+          evidence: {
+            badge: 'EXHIBIT E-4',
+            title: 'Regulatory Lag vs. Automated Throughput',
+            source: 'Systems Resilience Observatory Dataset'
+          },
+          deltaFor: -4
+        },
+        {
+          agentId: 'tortoise',
+          text: `Patience, Counsel. Constitutional precedent shows that durable reform around "${clean}" succeeds when paired with strict escrow bonds, audit trails, and human fiduciary oversight.`,
+          evidence: {
+            badge: 'EXHIBIT C-5',
+            title: 'Fiduciary Escrow & Maritime Charter Precedent',
+            source: '19th-Century Commercial Codes, Art. VII'
+          },
+          deltaFor: 5
+        },
+        {
+          agentId: 'pigeon',
+          text: `Yeah, lovely parchment theory, Alden—but down on the pavement, who pays enforcement costs for "${clean}"? Small shops get buried in compliance paperwork while giants game the rules.`,
+          evidence: {
+            badge: 'EXHIBIT F-6',
+            title: 'Small-Entity Compliance Cost Survey',
+            source: 'Municipal Commerce Audit Report'
+          },
+          deltaFor: -4
+        }
+      ];
+    }
+
+    let currentScriptPool = buildGroundedTurns(appState.topic);
+
+    function renderAllMascots(shockedAll = false, speakingId = null, pointingId = null) {
+      Object.keys(MASCOTS).forEach((id) => {
+        const canvas = document.getElementById(`sprite-${id}`);
+        const slot = document.getElementById(`slot-${id}`);
+        if (!canvas || !slot) return;
+
+        let pose = 'idle';
+        if (shockedAll) {
+          pose = 'shocked';
+          slot.classList.add('shocked');
+          slot.classList.remove('active-speaker');
+        } else {
+          slot.classList.remove('shocked');
+          if (id === pointingId) {
+            pose = 'pointing';
+            slot.classList.add('active-speaker');
+          } else if (id === speakingId) {
+            pose = 'speaking';
+            slot.classList.add('active-speaker');
+          } else {
+            slot.classList.remove('active-speaker');
+          }
+        }
+        drawStandingMascot(canvas, id, pose, mouthFrame && id === speakingId);
+      });
+    }
+
+    function hideAllEvidenceCards() {
+      Object.keys(MASCOTS).forEach((id) => {
+        const el = document.getElementById(`evidence-${id}`);
+        if (el) el.classList.remove('visible');
+      });
+    }
+
+    function showEvidenceForAgent(agentId, evidence) {
+      hideAllEvidenceCards();
+      if (!evidence) return;
+      const card = document.getElementById(`evidence-${agentId}`);
+      const badge = document.getElementById(`ev-badge-${agentId}`);
+      const title = document.getElementById(`ev-title-${agentId}`);
+      const src = document.getElementById(`ev-src-${agentId}`);
+      if (!card || !badge || !title || !src) return;
+
+      badge.textContent = evidence.badge;
+      title.textContent = evidence.title;
+      src.textContent = evidence.source;
+      card.classList.add('visible');
+      SoundFX.playEvidenceChime();
+    }
+
+    function updateJusticeMeter() {
+      appState.scoreFor = Math.max(10, Math.min(90, appState.scoreFor));
+      appState.scoreAgainst = 100 - appState.scoreFor;
+
+      const fill = document.getElementById('meter-fill-for');
+      const lblFor = document.getElementById('score-for-label');
+      const lblAgainst = document.getElementById('score-against-label');
+      const lblRound = document.getElementById('round-counter');
+
+      if (fill) fill.style.width = `${appState.scoreFor}%`;
+      if (lblFor) lblFor.textContent = `FOR ${appState.scoreFor}%`;
+      if (lblAgainst) lblAgainst.textContent = `AGAINST ${appState.scoreAgainst}%`;
+      if (lblRound) lblRound.textContent = `ROUND ${appState.round}`;
+    }
+
+    function playTurn(turn) {
+      if (typeTimer) clearInterval(typeTimer);
+      if (autoTimer) clearTimeout(autoTimer);
+      appState.interrupted = false;
+      appState.activeSpeaker = turn.agentId;
+      appState.isTyping = true;
+
+      const m = MASCOTS[turn.agentId];
+      const box = document.getElementById('speech-box');
+      const nameEl = document.getElementById('speaker-name');
+      const roleEl = document.getElementById('speaker-role');
+      const teamEl = document.getElementById('speaker-team-chip');
+      const textEl = document.getElementById('speech-text');
+      const bustCanvas = document.getElementById('bust-portrait-canvas');
+
+      if (box) box.setAttribute('data-speaker', m.id);
+      if (nameEl) nameEl.textContent = `${m.name} (${m.species})`;
+      if (roleEl) roleEl.textContent = m.role;
+      if (teamEl) {
+        teamEl.textContent = `TEAM ${m.team}`;
+        teamEl.className = `speaker-team-chip ${m.team === 'FOR' ? 'label-for' : 'label-against'}`;
+      }
+      if (textEl) textEl.textContent = '';
+
+      // Show floating glassmorphism evidence card & switch sprite to pointing if cited
+      const pointingId = turn.evidence ? m.id : null;
+      if (turn.evidence) {
+        showEvidenceForAgent(m.id, turn.evidence);
+      } else {
+        hideAllEvidenceCards();
+      }
+
+      renderAllMascots(false, m.id, pointingId);
+      drawBustPortrait(bustCanvas, m.id, false, false);
+
+      // Update score & log transcript
+      appState.scoreFor += turn.deltaFor;
+      updateJusticeMeter();
+
+      appState.transcript.push({
+        round: appState.round,
+        agentId: m.id,
+        speaker: `${m.name} (${m.team})`,
+        text: turn.text,
+        evidence: turn.evidence ? `${turn.evidence.badge}: ${turn.evidence.title}` : null,
+        stricken: false
+      });
+      persistAppState();
+
+      // Typewriter with synced Web Audio API blips & pixel mouth flap
+      let idx = 0;
+      const fullText = turn.text;
+      typeTimer = setInterval(() => {
+        if (appState.interrupted) {
+          clearInterval(typeTimer);
+          return;
+        }
+        idx += 1;
+        if (textEl) textEl.textContent = fullText.slice(0, idx);
+
+        if (idx % 2 === 0) {
+          mouthFrame = !mouthFrame;
+          SoundFX.playCharacterBlip(m.id);
+          drawBustPortrait(bustCanvas, m.id, mouthFrame, false);
+          renderAllMascots(false, m.id, pointingId);
+        }
+
+        if (idx >= fullText.length) {
+          clearInterval(typeTimer);
+          appState.isTyping = false;
+          mouthFrame = false;
+          drawBustPortrait(bustCanvas, m.id, false, false);
+          renderAllMascots(false, m.id, pointingId);
+
+          if (appState.autoPlay && !appState.interrupted) {
+            autoTimer = setTimeout(() => {
+              advanceTurn();
+            }, 2200);
+          }
+        }
+      }, 24);
+    }
+
+    function advanceTurn() {
+      if (appState.isTyping) {
+        // Finish current speech immediately on click
+        clearInterval(typeTimer);
+        appState.isTyping = false;
+        const last = appState.transcript[appState.transcript.length - 1];
+        const textEl = document.getElementById('speech-text');
+        if (last && textEl) textEl.textContent = last.text;
+        mouthFrame = false;
+        drawBustPortrait(document.getElementById('bust-portrait-canvas'), appState.activeSpeaker, false, false);
+        return;
+      }
+
+      appState.turnIndex += 1;
+      if (appState.turnIndex >= currentScriptPool.length) {
+        appState.turnIndex = 0;
+        appState.round += 1;
+        currentScriptPool = buildRebuttalRound(appState.topic, appState.round);
+      }
+      playTurn(currentScriptPool[appState.turnIndex]);
+    }
+
+    function buildRebuttalRound(topic, roundNum) {
+      const clean = topic.trim().replace(/\?+$/, '');
+      return [
+        {
+          agentId: 'dragon',
+          text: `Round ${roundNum} Rebuttal: Coo-per argues compliance friction, yet structured clarity on "${clean}" reduces costly courtroom ambiguity for small innovators!`,
+          evidence: {
+            badge: `EXHIBIT A-${roundNum + 2}`,
+            title: 'Standardized Safe-Harbor Compliance Reduction',
+            source: 'Digital Commerce Policy Brief'
+          },
+          deltaFor: 4
+        },
+        {
+          agentId: 'cat',
+          text: `Safe harbors only protect giants with legal teams, Ignis. On "${clean}", vague statutory thresholds invite automated arbitrage by bad actors.`,
+          evidence: null,
+          deltaFor: -4
+        },
+        {
+          agentId: 'rabbit',
+          text: `Then let's build transparent ombudsman tiers! Citizens deserve human-centered safeguards inside "${clean}" rather than paralyzing fear of edge cases.`,
+          evidence: {
+            badge: `EXHIBIT B-${roundNum + 3}`,
+            title: 'Tiered Ombudsman Consumer Restitution Index',
+            source: 'Civic Ethics Consortium'
+          },
+          deltaFor: 4
+        },
+        {
+          agentId: 'goldfish',
+          text: `Ombudsmen move at snail speed while automated systems fire 10,000 decisions per second! Look at the latency mismatch on "${clean}"!`,
+          evidence: null,
+          deltaFor: -3
+        },
+        {
+          agentId: 'tortoise',
+          text: `Which is precisely why circuit-breakers belong in the charter for "${clean}"—automated velocity paired with mandatory human pause thresholds.`,
+          evidence: null,
+          deltaFor: 4
+        },
+        {
+          agentId: 'pigeon',
+          text: `Alright, circuit-breakers sound shiny until someone turns 'em off during peak traffic. Real accountability means real penalties on the people holding the keys!`,
+          evidence: {
+            badge: `EXHIBIT F-${roundNum + 5}`,
+            title: 'Enforcement Penalty Deterrence Audit',
+            source: 'Public Oversight Ledger'
+          },
+          deltaFor: -4
+        }
+      ];
+    }
+
+    function toggleAutoPlay() {
+      appState.autoPlay = !appState.autoPlay;
+      const btn = document.getElementById('btn-auto-toggle');
+      if (btn) btn.textContent = `AUTO: ${appState.autoPlay ? 'ON' : 'OFF'}`;
+      if (appState.autoPlay && !appState.isTyping && !appState.interrupted) {
+        autoTimer = setTimeout(() => advanceTurn(), 900);
+      }
+    }
+
+    function inspectOrFloor(agentId) {
+      if (appState.interrupted) return;
+      const idx = currentScriptPool.findIndex((t) => t.agentId === agentId);
+      if (idx !== -1) {
+        appState.turnIndex = idx;
+        playTurn(currentScriptPool[idx]);
+      }
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE DRAGGABLE GAVEL, CAMERA SHAKE & MODERATOR INTERJECTION
+    // =========================================================================
+    function initDraggableGavel() {
+      const gavel = document.getElementById('gavel-draggable');
+      const pad = document.getElementById('gavel-pad');
+      const powerFill = document.getElementById('gavel-power-fill');
+      if (!gavel || !pad) return;
+
+      let dragging = false;
+      let startY = 0;
+      let peakRaise = 0;
+      let currentOffsetY = 0;
+
+      function updateVisual(offsetY) {
+        const clamped = Math.max(-52, Math.min(18, offsetY));
+        currentOffsetY = clamped;
+        const raisedRatio = Math.max(0, Math.min(1, (-clamped) / 48));
+        if (raisedRatio > peakRaise) peakRaise = raisedRatio;
+
+        const rot = -14 - raisedRatio * 34;
+        gavel.style.transform = `translate(-50%, ${clamped}px) rotate(${rot}deg)`;
+
+        if (powerFill) {
+          powerFill.style.height = `${Math.round(15 + raisedRatio * 85)}%`;
+          powerFill.style.backgroundColor = raisedRatio > 0.5 ? 'var(--error)' : 'var(--primary)';
+        }
+      }
+
+      gavel.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        startY = e.clientY;
+        peakRaise = 0;
+        gavel.classList.add('dragging');
+        gavel.setPointerCapture(e.pointerId);
+      });
+
+      gavel.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dy = e.clientY - startY;
+        updateVisual(dy);
+
+        // Slam down hard after raising!
+        if (peakRaise > 0.45 && currentOffsetY >= 10) {
+          dragging = false;
+          gavel.classList.remove('dragging');
+          resetGavelPosition();
+          triggerGavelSlam(1.1);
+        }
+      });
+
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        gavel.classList.remove('dragging');
+        if (peakRaise > 0.45) {
+          resetGavelPosition();
+          triggerGavelSlam(0.95);
+        } else {
+          resetGavelPosition();
+        }
+      }
+
+      gavel.addEventListener('pointerup', endDrag);
+      gavel.addEventListener('pointercancel', endDrag);
+
+      gavel.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerGavelSlam(1);
+        }
+      });
+
+      function resetGavelPosition() {
+        gavel.style.transform = 'translate(-50%, 0px) rotate(-14deg)';
+        if (powerFill) {
+          powerFill.style.height = '15%';
+          powerFill.style.backgroundColor = 'var(--primary)';
+        }
+      }
+    }
+
+    function triggerGavelSlam(power = 1) {
+      // 1. Silence current speaker immediately
+      if (typeTimer) clearInterval(typeTimer);
+      if (autoTimer) clearTimeout(autoTimer);
+      appState.isTyping = false;
+      appState.interrupted = true;
+      hideAllEvidenceCards();
+
+      // 2. Loud wooden BANG!
+      SoundFX.playGavelSlam(power);
+
+      // 3. Camera shake
+      const vp = document.getElementById('courtroom-viewport');
+      if (vp) {
+        vp.classList.remove('camera-shake');
+        void vp.offsetWidth;
+        vp.classList.add('camera-shake');
+      }
+
+      // 4. Switch ALL 6 mascots + bust + secret Wall Owl to SHOCKED bulging-eye sprites!
+      renderAllMascots(true, null, null);
+      drawBustPortrait(document.getElementById('bust-portrait-canvas'), appState.activeSpeaker, false, true);
+      triggerOwlShock();
+
+      // 5. Open Moderator Interjection Menu shortly after impact
+      setTimeout(() => {
+        openInterjectionMenu();
+      }, 360);
+    }
+
+    function triggerOwlShock() {
+      const owlCanvas = document.getElementById('owl-portrait-canvas');
+      const bubble = document.getElementById('owl-hoot-bubble');
+      drawSecretOwl(owlCanvas, true, false);
+      if (bubble) bubble.classList.add('visible');
+      setTimeout(() => {
+        drawSecretOwl(owlCanvas, false, false);
+        if (bubble) bubble.classList.remove('visible');
+      }, 2400);
+    }
+
+    function pokeSecretOwl() {
+      SoundFX.playOwlHoot();
+      triggerOwlShock();
+    }
+
+    function toggleLamp(btn) {
+      if (btn) btn.classList.toggle('dimmed');
+    }
+
+    // =========================================================================
+    // 5. MODERATOR INTERJECTION MENU ACTIONS
+    // =========================================================================
+    function openInterjectionMenu() {
+      const overlay = document.getElementById('interjection-overlay');
+      const targetName = document.getElementById('interject-target-name');
+      const m = MASCOTS[appState.activeSpeaker];
+      if (targetName && m) targetName.textContent = `${m.name} (${m.species} • ${m.team})`;
+
+      const subDisprove = document.getElementById('subpanel-disprove');
+      const subSwap = document.getElementById('subpanel-swap');
+      if (subDisprove) subDisprove.style.display = 'none';
+      if (subSwap) subSwap.style.display = 'none';
+      if (overlay) overlay.classList.add('open');
+    }
+
+    function closeInterjectionMenu() {
+      const overlay = document.getElementById('interjection-overlay');
+      if (overlay) overlay.classList.remove('open');
+      appState.interrupted = false;
+      renderAllMascots(false, appState.activeSpeaker, null);
+    }
+
+    function showSubpanel(name) {
+      const subDisprove = document.getElementById('subpanel-disprove');
+      const subSwap = document.getElementById('subpanel-swap');
+      if (subDisprove) subDisprove.style.display = name === 'disprove' ? 'flex' : 'none';
+      if (subSwap) subSwap.style.display = name === 'swap' ? 'flex' : 'none';
+    }
+
+    function setDisprovePreset(reason) {
+      const input = document.getElementById('disprove-reason-input');
+      if (input) input.value = `${reason} — Judicial challenge sustained.`;
+    }
+
+    function submitDisprove() {
+      const input = document.getElementById('disprove-reason-input');
+      const reason = input ? input.value.trim() : 'Judicial objection sustained.';
+      applyInterjection('disprove', reason);
+    }
+
+    function applyInterjection(action, reasonText = '') {
+      const m = MASCOTS[appState.activeSpeaker];
+      const textEl = document.getElementById('speech-text');
+
+      if (action === 'concede') {
+        const boost = m.team === 'FOR' ? 12 : -12;
+        appState.scoreFor += boost;
+        appState.transcript.push({
+          round: appState.round,
+          agentId: 'judge',
+          speaker: 'HON. JUDGE (CONCEDE)',
+          text: `Point conceded to ${m.name} (${m.team}). Persuasion shifted +12%.`,
+          evidence: null,
+          stricken: false
+        });
+        if (textEl) textEl.textContent = `[COURT RULING] Point conceded to ${m.name}! Advancing to opposing counsel…`;
+      } else if (action === 'disprove') {
+        const penalty = m.team === 'FOR' ? -10 : 10;
+        appState.scoreFor += penalty;
+        appState.transcript.push({
+          round: appState.round,
+          agentId: 'judge',
+          speaker: 'HON. JUDGE (DISPROVE)',
+          text: `Objection against ${m.name}: ${reasonText}`,
+          evidence: null,
+          stricken: false
+        });
+        if (textEl) textEl.textContent = `[OBJECTION SUSTAINED] ${reasonText}`;
+      } else if (action === 'disregard') {
+        if (appState.transcript.length > 0) {
+          appState.transcript[appState.transcript.length - 1].stricken = true;
+        }
+        appState.transcript.push({
+          round: appState.round,
+          agentId: 'judge',
+          speaker: 'HON. JUDGE (DISREGARD)',
+          text: `Previous statement by ${m.name} stricken from the official record.`,
+          evidence: null,
+          stricken: false
+        });
+        if (textEl) textEl.textContent = `[STRICKEN FROM RECORD] ${m.name}'s remark is disregarded.`;
+      }
+
+      updateJusticeMeter();
+      persistAppState();
+      closeInterjectionMenu();
+
+      setTimeout(() => {
+        if (!appState.interrupted) advanceTurn();
+      }, 1100);
+    }
+
+    function swapToSpeaker(agentId) {
+      closeInterjectionMenu();
+      const idx = currentScriptPool.findIndex((t) => t.agentId === agentId);
+      if (idx !== -1) {
+        appState.turnIndex = idx;
+        playTurn(currentScriptPool[idx]);
+      }
+    }
+
+    // =========================================================================
+    // 6. ANTIQUE COURT DOCKET PARCHMENT, QUILL CURSOR & FEATHER BACKSPACE
+    // =========================================================================
+    let quillTypingTimer = null;
+
+    function updateQuillPosition() {
+      const textarea = document.getElementById('docket-topic-input');
+      const quill = document.getElementById('quill-cursor');
+      if (!textarea || !quill) return;
+
+      const text = textarea.value.slice(0, textarea.selectionStart || textarea.value.length);
+      const approxCharsPerLine = Math.max(22, Math.floor((textarea.clientWidth - 24) / 11.5));
+      const lines = Math.floor(text.length / approxCharsPerLine);
+      const col = text.length % approxCharsPerLine;
+
+      const x = Math.min(textarea.clientWidth - 36, 16 + col * 10.5);
+      const y = Math.min(textarea.clientHeight + 8, 34 + lines * 28);
+
+      quill.style.left = `${x}px`;
+      quill.style.top = `${y}px`;
+    }
+
+    function spawnFeatherParticle() {
+      const stage = document.getElementById('quill-input-stage');
+      const quill = document.getElementById('quill-cursor');
+      if (!stage || !quill) return;
+
+      const particle = document.createElement('div');
+      particle.className = 'feather-particle';
+      particle.style.left = quill.style.left || '40px';
+      particle.style.top = quill.style.top || '30px';
+      stage.appendChild(particle);
+      setTimeout(() => particle.remove(), 660);
+    }
+
+    function handleDocketInput() {
+      const quill = document.getElementById('quill-cursor');
+      if (quill) {
+        quill.classList.add('writing');
+        clearTimeout(quillTypingTimer);
+        quillTypingTimer = setTimeout(() => quill.classList.remove('writing'), 180);
+      }
+      updateQuillPosition();
+      SoundFX.playQuillScratch();
+    }
+
+    function handleDocketKeydown(e) {
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        SoundFX.playFeatherBackspace();
+        spawnFeatherParticle();
+        spawnFeatherParticle();
+      } else if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        startCaseFromDocket();
+      }
+    }
+
+    function loadDocketPreset(motionText) {
+      const input = document.getElementById('docket-topic-input');
+      if (input) {
+        input.value = motionText;
+        input.focus();
+        updateQuillPosition();
+        SoundFX.playQuillScratch();
+      }
+    }
+
+    function openDocketModal() {
+      const overlay = document.getElementById('docket-overlay');
+      if (overlay) overlay.classList.add('open');
+      setTimeout(updateQuillPosition, 40);
+    }
+
+    function startCaseFromDocket() {
+      const input = document.getElementById('docket-topic-input');
+      const err = document.getElementById('docket-error');
+      const topic = input ? input.value.trim() : '';
+
+      if (topic.length < 8) {
+        if (err) err.textContent = 'Please inscribe a debate motion of at least 8 characters.';
+        return;
+      }
+      if (err) err.textContent = '';
+
+      appState.topic = topic;
+      appState.round = 1;
+      appState.turnIndex = 0;
+      appState.scoreFor = 50;
+      appState.transcript = [];
+      currentScriptPool = buildGroundedTurns(topic);
+
+      const topicEl = document.getElementById('active-topic-text');
+      if (topicEl) topicEl.textContent = topic;
+
+      const overlay = document.getElementById('docket-overlay');
+      if (overlay) overlay.classList.remove('open');
+
+      SoundFX.playGavelSlam(0.75);
+      updateJusticeMeter();
+      persistAppState();
+      playTurn(currentScriptPool[0]);
+    }
+
+    // =========================================================================
+    // 7. SETTINGS, BYOK CONFIG, ABOUT MODAL, TRANSCRIPT & VS CODE EXPORT
+    // =========================================================================
+    function toggleMute() {
+      appState.muted = !appState.muted;
+      SoundFX.muted = appState.muted;
+      const lbl = document.getElementById('mute-label');
+      if (lbl) lbl.textContent = `SFX: ${appState.muted ? 'OFF' : 'ON'}`;
+      persistAppState();
+    }
+
+    function openSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      const providerEl = document.getElementById('byok-provider');
+      const modelEl = document.getElementById('byok-model');
+      const keyEl = document.getElementById('byok-key');
+      const intensityEl = document.getElementById('debate-intensity');
+
+      if (providerEl) providerEl.value = appState.settings.provider;
+      if (modelEl) modelEl.value = appState.settings.model;
+      if (keyEl) keyEl.value = appState.settings.apiKey;
+      if (intensityEl) intensityEl.value = appState.settings.intensity;
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function onProviderChange() {
+      const providerEl = document.getElementById('byok-provider');
+      const modelEl = document.getElementById('byok-model');
+      if (!providerEl || !modelEl) return;
+      const p = providerEl.value;
+      if (p === 'groq') modelEl.value = 'llama-3.3-70b-versatile';
+      else if (p === 'openrouter') modelEl.value = 'anthropic/claude-3.5-sonnet';
+      else if (p === 'gemini') modelEl.value = 'gemini-2.5-flash';
+      else modelEl.value = 'argueai-court-v1';
+    }
+
+    async function saveSettings() {
+      const providerEl = document.getElementById('byok-provider');
+      const modelEl = document.getElementById('byok-model');
+      const keyEl = document.getElementById('byok-key');
+      const intensityEl = document.getElementById('debate-intensity');
+      const feedback = document.getElementById('settings-feedback');
+
+      if (providerEl) appState.settings.provider = providerEl.value;
+      if (modelEl) appState.settings.model = modelEl.value.trim() || 'argueai-court-v1';
+      if (keyEl) appState.settings.apiKey = keyEl.value.trim();
+      if (intensityEl) appState.settings.intensity = intensityEl.value;
+
+      const badge = document.getElementById('engine-mode-badge');
+      if (badge) {
+        badge.textContent = appState.settings.provider === 'built-in'
+          ? 'ENGINE: BUILT-IN MULTI-AGENT'
+          : `BYOK READY: ${appState.settings.provider.toUpperCase()} (${appState.settings.model})`;
+      }
+
+      await persistAppState();
+      if (feedback) feedback.textContent = 'Configuration saved to Gemini Notebook App State.';
+    }
+
+    function copyRepoPlaceholder() {
+      const feedback = document.getElementById('settings-feedback');
+      const repoPath = 'github.com/argueai/argueai-courtroom-engine';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(repoPath).catch(() => {});
+      }
+      if (feedback) feedback.textContent = `Copied repository path: ${repoPath}`;
+    }
+
+    function exportVsCodeBundle() {
+      const bundle = {
+        name: 'argueai-multi-agent-courtroom',
+        architecture: 'Gemini Notebook Multi-Agent Courtroom Engine',
+        disclaimer: 'All characters are fictional and any resemblance is coincidental.',
+        activeMotion: appState.topic,
+        byokConfig: {
+          provider: appState.settings.provider,
+          model: appState.settings.model,
+          hasApiKeyConfigured: Boolean(appState.settings.apiKey)
+        },
+        agents: Object.values(MASCOTS).map((m) => ({
+          id: m.id,
+          name: m.name,
+          species: m.species,
+          role: m.role,
+          team: m.team
+        }))
+      };
+
+      if (window.notebookAppApi && window.notebookAppApi.triggerFileDownload) {
+        window.notebookAppApi.triggerFileDownload({
+          content: JSON.stringify(bundle, null, 2),
+          contentType: 'text/plain',
+          encoding: 'UTF-8',
+          filename: 'argueai-vscode-module.json'
+        });
+      }
+      const feedback = document.getElementById('settings-feedback');
+      if (feedback) feedback.textContent = 'Exported modular VS Code bundle (argueai-vscode-module.json).';
+    }
+
+    function openTranscriptModal(withVerdict = false) {
+      const modal = document.getElementById('transcript-modal');
+      const list = document.getElementById('transcript-list');
+      const banner = document.getElementById('verdict-summary-banner');
+
+      if (banner) {
+        if (withVerdict) {
+          const winner = appState.scoreFor >= appState.scoreAgainst ? 'TEAM FOR (DRAGON, RABBIT, TORTOISE)' : 'TEAM AGAINST (CAT, GOLDFISH, PIGEON)';
+          banner.style.display = 'flex';
+          banner.innerHTML = `<strong>FINAL COURT VERDICT: ${winner}</strong><span>Score: FOR ${appState.scoreFor}% vs AGAINST ${appState.scoreAgainst}% across ${appState.round} round(s).</span>`;
+        } else {
+          banner.style.display = 'none';
+        }
+      }
+
+      if (list) {
+        if (appState.transcript.length === 0) {
+          list.innerHTML = `<div class="transcript-entry">No arguments recorded yet. Submit the docket to begin!</div>`;
+        } else {
+          list.innerHTML = appState.transcript.map((item) => `
+            <div class="transcript-entry ${item.stricken ? 'stricken' : ''}">
+              <div style="font-family:var(--font-headline); font-size:var(--label-size); color:var(--primary);">
+                ROUND ${item.round} • ${item.speaker}
+              </div>
+              <div style="margin-top:4px; font-size:var(--body-size);">${escapeHtml(item.text)}</div>
+              ${item.evidence ? `<div style="margin-top:4px; font-size:var(--label-size); color:var(--tertiary);">Cited: ${escapeHtml(item.evidence)}</div>` : ''}
+            </div>
+          `).join('');
+        }
+      }
+
+      if (modal) modal.classList.add('open');
+    }
+
+    function openVerdictModal() {
+      SoundFX.playGavelSlam(1);
+      openTranscriptModal(true);
+    }
+
+    function closeTranscriptModal() {
+      const modal = document.getElementById('transcript-modal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function exportTranscriptTxt() {
+      const lines = [
+        `ARGUEAI COURTROOM TRANSCRIPT — DOCKET #${appState.caseNumber}`,
+        `MOTION: ${appState.topic}`,
+        `SCORE: FOR ${appState.scoreFor}% | AGAINST ${appState.scoreAgainst}%`,
+        '------------------------------------------------------------',
+        ...appState.transcript.map((t) => `[R${t.round}] ${t.speaker}${t.stricken ? ' [STRICKEN]' : ''}: ${t.text}${t.evidence ? ` (${t.evidence})` : ''}`)
+      ].join('\n');
+
+      if (window.notebookAppApi && window.notebookAppApi.triggerFileDownload) {
+        window.notebookAppApi.triggerFileDownload({
+          content: lines,
+          contentType: 'text/plain',
+          encoding: 'UTF-8',
+          filename: 'argueai-court-transcript.txt'
+        });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // =========================================================================
+    // 8. STATE PERSISTENCE (Gemini Notebook Shim API) & BOOTSTRAP
+    // =========================================================================
+    async function persistAppState() {
+      if (!window.notebookAppApi || !window.notebookAppApi.setAppState) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          topic: appState.topic,
+          round: appState.round,
+          turnIndex: appState.turnIndex,
+          scoreFor: appState.scoreFor,
+          muted: appState.muted,
+          transcript: appState.transcript.slice(-24),
+          settings: appState.settings
+        });
+      } catch (e) {
+        // Ignore transient host errors
+      }
+    }
+
+    async function initArgueAI() {
+      drawStaticProps();
+      drawSecretOwl(document.getElementById('owl-portrait-canvas'), false, false);
+      renderAllMascots(false, null, null);
+      drawBustPortrait(document.getElementById('bust-portrait-canvas'), 'dragon', false, false);
+      initDraggableGavel();
+      updateQuillPosition();
+
+      // Periodic calm blink for the secret Owl portrait
+      owlBlinkTimer = setInterval(() => {
+        if (appState.interrupted) return;
+        const owl = document.getElementById('owl-portrait-canvas');
+        drawSecretOwl(owl, false, true);
+        setTimeout(() => {
+          if (!appState.interrupted) drawSecretOwl(owl, false, false);
+        }, 160);
+      }, 4200);
+
+      // Restore persisted state if returning user
+      if (window.notebookAppApi && window.notebookAppApi.getAppState) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.topic) {
+            appState.topic = saved.topic;
+            appState.round = saved.round || 1;
+            appState.turnIndex = saved.turnIndex || 0;
+            appState.scoreFor = typeof saved.scoreFor === 'number' ? saved.scoreFor : 50;
+            appState.muted = Boolean(saved.muted);
+            SoundFX.muted = appState.muted;
+            if (Array.isArray(saved.transcript)) appState.transcript = saved.transcript;
+            if (saved.settings) appState.settings = Object.assign(appState.settings, saved.settings);
+
+            const topicInput = document.getElementById('docket-topic-input');
+            const activeTopic = document.getElementById('active-topic-text');
+            const muteLbl = document.getElementById('mute-label');
+            if (topicInput) topicInput.value = appState.topic;
+            if (activeTopic) activeTopic.textContent = appState.topic;
+            if (muteLbl) muteLbl.textContent = `SFX: ${appState.muted ? 'OFF' : 'ON'}`;
+            currentScriptPool = buildGroundedTurns(appState.topic);
+            updateJusticeMeter();
+          }
+        } catch (e) {
+          // Proceed with fresh state
+        }
+      }
+
+      if (window.notebookAppApi && window.notebookAppApi.notifyAppReady) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initArgueAI);
+  </script>
+</body>
+</html>

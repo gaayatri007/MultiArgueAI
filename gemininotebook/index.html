@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#211312">
+    <meta name="description" content="Bring a question before the ArgueAI courtroom and weigh the evidence.">
+    <title>ArgueAI — The Courtroom</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/gemininotebook/style.css">
+    <script src="/gemininotebook/app.js" defer></script>
+  </head>
+  <body data-phase="loading">
+    <header class="topbar">
+      <div class="brand">
+        <a class="brand-home" href="/" aria-label="ArgueAI home">
+          <span class="brand-mark" aria-hidden="true">A</span>
+          <span>ARGUE<span class="brand-ai">AI</span></span>
+        </a>
+        <button id="project-info-open" class="project-info-toggle" type="button" aria-label="About this project" title="About this project">
+          <img src="/gemininotebook/assets/kawaii_courtroom_sprites/07_UI_and_Courtroom_Assets/ui_01_antique_case_file.png" alt="">
+          <span>PROJECT INFO</span>
+        </button>
+      </div>
+      <div class="topbar-right">
+        <span class="case-stamp">OPEN COURT</span>
+        <span class="topbar-status"><i id="service-lamp" class="status-lamp" aria-hidden="true"></i><span id="service-status">CALLING THE ROLL...</span></span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section id="courtroom" class="courtroom is-cold" aria-label="ArgueAI courtroom stage">
+        <div class="court-heading">
+          <div>
+            <p class="eyebrow">THE PEOPLE VS. THE CLAIM</p>
+            <h1 id="case-title">A question is waiting to be heard.</h1>
+          </div>
+          <button id="new-hearing" class="new-docket" type="button"><span aria-hidden="true">+</span> NEW DOCKET</button>
+        </div>
+
+        <div class="court-stage">
+          <div class="stage-tier tier-wall" aria-hidden="true">
+            <div class="wall-crown"></div>
+            <div class="wall-panels"></div>
+            <div class="owl-frame">
+              <span class="frame-rivet top-left"></span><span class="frame-rivet top-right"></span>
+              <span class="owl-portrait"><img id="owl-portrait" src="/gemininotebook/assets/kawaii_courtroom_sprites/08_Judge_Owl_Portraits/owl_portrait_02_disapproving_glare_out_of_frame.png" alt="The Honorable Owl gives the court a disapproving glare"></span>
+              <span class="frame-caption">THE HONORABLE OWL</span>
+              <p id="owl-message" class="owl-message" role="status">Bring evidence, counsel. This court is not impressed by confident guesses.</p>
+            </div>
+            <div class="wall-sconce"><span></span></div>
+            <div class="wall-sconce sconce-right"><span></span></div>
+            <div class="wall-clock"><i></i><b></b></div>
+          </div>
+
+          <div class="stage-tier tier-seated">
+            <div class="bench-plaque">THE COURTROOM DEBATE <span>·</span> EST. 1894</div>
+            <div id="mascot-bench" class="mascot-bench" aria-label="Courtroom personalities">
+              <section class="bench-team team-pro" aria-label="Team Pro, arguing in favor">
+                <span class="bench-team-label">TEAM PRO · FOR</span>
+                <figure class="bench-person" data-mascot="ignis" data-team="pro" role="button" tabindex="0" aria-label="Call Ignis to speak next" aria-pressed="false" title="Call Ignis to speak next">
+                  <span class="mini-sprite"><img src="/gemininotebook/assets/kawaii_courtroom_sprites/01_Ignis_the_Dragon/ignis_01_mini_neutral.png" alt=""><span class="avatar-fallback" hidden></span></span>
+                  <figcaption>IGNIS · Lp</figcaption>
+                </figure>
+                <figure class="bench-person" data-mascot="bunny" data-team="pro" role="button" tabindex="0" aria-label="Call Bunny to speak next" aria-pressed="false" title="Call Bunny to speak next">
+                  <span class="mini-sprite"><img src="/gemininotebook/assets/kawaii_courtroom_sprites/02_Bunny_the_Pink_Rabbit/bunny_01_mini_seated_neutral.png" alt=""><span class="avatar-fallback" hidden></span></span>
+                  <figcaption>BUNNY · Ep</figcaption>
+                </figure>
+                <figure class="bench-person" data-mascot="shell" data-team="pro" role="button" tabindex="0" aria-label="Call Master Shell to speak next" aria-pressed="false" title="Call Master Shell to speak next">
+                  <span class="mini-sprite"><img src="/gemininotebook/assets/kawaii_courtroom_sprites/05_Master_Shell_the_Tortoise/shell_01_mini_seated_neutral.png" alt=""><span class="avatar-fallback" hidden></span></span>
+                  <figcaption>SHELL · Np</figcaption>
+                </figure>
+              </section>
+              <section class="bench-team team-con" aria-label="Team Con, arguing against">
+                <span class="bench-team-label">TEAM CON · AGAINST</span>
+                <figure class="bench-person" data-mascot="kuro" data-team="con" role="button" tabindex="0" aria-label="Call Kuro to speak next" aria-pressed="false" title="Call Kuro to speak next">
+                  <span class="mini-sprite"><img src="/gemininotebook/assets/kawaii_courtroom_sprites/03_Kuro_the_Black_Cat/kuro_01_mini_seated_idle.png" alt=""><span class="avatar-fallback" hidden></span></span>
+                  <figcaption>KURO · Ln</figcaption>
+                </figure>
+                <figure class="bench-person" data-mascot="bubbles" data-team="con" role="button" tabindex="0" aria-label="Call Bubbles to speak next" aria-pressed="false" title="Call Bubbles to speak next">
+                  <span class="mini-sprite"><img src="/gemininotebook/assets/kawaii_courtroom_sprites/04_Bubbles_the_Goldfish/bubbles_01_mini_neutral.png" alt=""><span class="avatar-fallback" hidden></span></span>
+                  <figcaption>BUBBLES · En</figcaption>
+                </figure>
+                <figure class="bench-person" data-mascot="coo" data-team="con" role="button" tabindex="0" aria-label="Call Coo to speak next" aria-pressed="false" title="Call Coo to speak next">
+                  <span class="mini-sprite"><img src="/gemininotebook/assets/kawaii_courtroom_sprites/06_Coo_the_Pigeon/coo_01_mini_seated_neutral.png" alt=""><span class="avatar-fallback" hidden></span></span>
+                  <figcaption>COO · Nn</figcaption>
+                </figure>
+              </section>
+            </div>
+            <div class="jury-bench"><span>WITNESSES</span><span>COUNSEL</span><span>THE RECORD</span></div>
+          </div>
+
+          <div class="stage-tier tier-table" aria-hidden="true">
+            <div class="u-table-fallback">
+              <span class="table-back"></span><span class="table-left"></span><span class="table-right"></span>
+              <span class="table-front"></span><span class="table-inlay"></span>
+            </div>
+          </div>
+
+          <div class="stage-tier tier-dialogue">
+            <div class="active-speaker" aria-live="polite">
+              <div class="portrait-stage">
+                <img id="speaker-avatar" src="/gemininotebook/assets/kawaii_courtroom_sprites/02_Bunny_the_Pink_Rabbit/bunny_04_vn_speaking_default.png" alt="">
+                <span id="speaker-fallback" class="avatar-fallback" hidden></span>
+                <span class="portrait-glint" aria-hidden="true"></span>
+              </div>
+              <div class="speaker-caption">
+                <span id="speaker-name">THE WITNESSES</span>
+                <span id="speaker-stance">AWAITING THE QUESTION</span>
+                <span class="speaker-role">SWORN TESTIMONY</span>
+              </div>
+            </div>
+            <div class="dialogue-card" data-mascot="tortoise">
+              <div class="dialogue-topline"><span>TESTIMONY</span><span id="turn-indicator">NO. 00</span></div>
+              <p id="live-status" role="status" aria-live="polite">The court is assembled. File a docket to begin.</p>
+              <p id="live-testimony" class="live-testimony" aria-live="off" hidden></p>
+              <div class="progress-track"><span id="progress-bar"></span></div>
+              <div class="dialogue-controls">
+                <div class="dialogue-action-buttons">
+                  <button id="interrupt" class="interrupt-button" type="button" disabled><span aria-hidden="true">✦</span> INTERRUPT</button>
+                  <button id="next-turn" class="interrupt-button next-turn-button" type="button" disabled>NEXT ARGUMENT <span aria-hidden="true">▸</span></button>
+                  <button id="auto-play" class="autoplay-button" type="button" aria-pressed="false">AUTO-PLAY: OFF</button>
+                  <button id="voice-toggle" class="autoplay-button" type="button" aria-pressed="false">VOICE SFX: OFF</button>
+                </div>
+                <span id="hearing-label" class="hearing-label">HEARING NOT IN SESSION</span>
+              </div>
+            </div>
+            <span class="stage-floor-mark" aria-hidden="true">ARGUEAI · THE COURT</span>
+          </div>
+
+          <div class="stage-tier tier-judge">
+            <div class="judge-desk">
+              <div class="judge-desk-face"><span>JUDGE'S BENCH</span><i></i></div>
+              <button id="gavel" class="gavel" type="button" aria-label="Drag or press to slam the gavel" title="Drag and release to call the court">
+                <img src="/gemininotebook/assets/kawaii_courtroom_sprites/07_UI_and_Courtroom_Assets/ui_08_movable_gavel_no_block.png" alt="">
+                <svg class="gavel-fallback" viewBox="0 0 64 64" aria-hidden="true">
+                  <path fill="#29170f" d="m19 40 7-7 17 17-7 7z"/>
+                  <path fill="#9c5e2e" d="m24 37 4-4 17 17-4 4z"/>
+                  <path fill="#432515" d="m10 22 17-17 19 19-17 17z"/>
+                  <path fill="#bd7e3d" d="m15 22 12-12 13 13-12 12z"/>
+                  <path fill="#e1ae66" d="m15 22 5-5 13 13-5 5z"/>
+                </svg>
+                <span class="gavel-spark" aria-hidden="true">✦</span>
+              </button>
+            </div>
+          </div>
+          <span class="stage-corner corner-one" aria-hidden="true"></span>
+          <span class="stage-corner corner-two" aria-hidden="true"></span>
+        </div>
+
+        <div class="stage-footer">
+          <span><i class="record-dot" aria-hidden="true"></i> <span id="hearing-state">THE RECORD IS OPEN</span></span>
+          <span class="footer-motto">EVERY CLAIM GETS ITS DAY IN COURT.</span>
+        </div>
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <aside class="record-panel" aria-label="Hearing record">
+        <div class="record-header">
+          <div><p class="eyebrow">THE CLERK'S DESK</p><h2>Case record</h2></div>
+          <button id="history-toggle" class="record-seal history-toggle" type="button" aria-label="Open argument history" title="Open argument history" aria-expanded="false" aria-controls="hearing-panel">
+            <img src="/gemininotebook/assets/kawaii_courtroom_sprites/07_UI_and_Courtroom_Assets/ui_07_icon_history_pocketwatch.png" alt="">
+          </button>
+        </div>
+        <div class="record-status">
+          <div class="status-row"><span>COURT SERVICE</span><strong id="service-detail">CHECKING PROVIDERS</strong></div>
+          <div class="status-row"><span>PERSONALITIES</span><strong id="participant-count">—</strong></div>
+          <div id="provider-note" class="provider-note" role="note">Provider keys stay on the server. No key is requested in this page.</div>
+        </div>
+        <section id="hearing-panel" class="hearing-panel" aria-live="polite" hidden>
+          <div class="record-section-heading"><span>01</span><h3>TRANSCRIPT</h3></div>
+          <div id="conversation" class="conversation"></div>
+          <section id="verdict" class="verdict-panel" hidden></section>
+        </section>
+        <div class="record-empty" id="record-empty">
+          <span class="empty-stamp" aria-hidden="true">?</span>
+          <p>Transcript kept in the record.</p>
+          <span>Open the pocketwatch to follow the agents and review the ruling.</span>
+        </div>
+        <div class="record-footer"><span>CLERK'S COPY</span><span>NO. 01 / ARGUEAI</span></div>
+      </aside>
+    </main>
+
+    <footer class="page-footer"><span>ARGUEAI · A COURTROOM FOR IDEAS</span><span>Evidence is sworn in. Certainty is not.</span></footer>
+
+    <section id="loading-screen" class="loading-screen" aria-label="Enter the courtroom">
+      <div class="loader-wall" aria-hidden="true">
+        <div class="loader-trim"></div>
+        <div class="loader-frame">
+          <img class="loader-owl" src="/gemininotebook/assets/kawaii_courtroom_sprites/08_Judge_Owl_Portraits/owl_portrait_02_disapproving_glare_out_of_frame.png" alt="">
+        </div>
+        <div class="loader-bench"></div>
+        <div class="loader-lamp"></div>
+      </div>
+      <div class="loader-copy">
+        <p class="loader-kicker">ARGUEAI PRESENTS</p>
+        <h1>The Courtroom</h1>
+        <p>Where bold claims meet their cross-examination.</p>
+        <button id="enter-court" type="button">CLICK TO ENTER <span aria-hidden="true">▸</span></button>
+      </div>
+      <span class="loader-hint">A hearing is about to begin · sound optional</span>
+    </section>
+
+    <dialog id="docket-modal" class="paper-dialog" aria-labelledby="docket-title">
+      <form id="docket-form">
+        <div class="paper-topline"><span>OFFICE OF THE CLERK</span><span>FORM 01-A</span></div>
+        <button id="close-docket" class="close-button" type="button" aria-label="Close docket">×</button>
+        <p class="docket-kicker">NEW CASE FILED</p>
+        <h2 id="docket-title">State your case.</h2>
+        <label for="topic">What claim should the court examine?</label>
+        <textarea id="topic" name="topic" rows="3" maxlength="500" required minlength="8" placeholder="e.g. Should cities replace street parking with protected bike lanes?"></textarea>
+        <div class="paper-meta"><span>8–500 characters</span><span id="topic-count">0 / 500</span></div>
+        <div id="access-wrap" class="access-wrap" hidden>
+          <label for="access-code">COURT ACCESS CODE</label>
+          <input id="access-code" name="accessCode" type="password" autocomplete="current-password" placeholder="Enter access code">
+        </div>
+        <p id="docket-error" class="docket-error" role="alert" hidden></p>
+        <div class="docket-actions">
+          <button id="cancel-docket" class="paper-cancel" type="button">NOT NOW</button>
+          <button id="file-case" class="file-case" type="submit">FILE THE CASE <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="paper-footnote">The clerk will summon the configured personalities and gather available evidence.</p>
+      </form>
+    </dialog>
+
+    <dialog id="quote-modal" class="paper-dialog quote-dialog" aria-labelledby="quote-title">
+      <form id="quote-form">
+        <div class="paper-topline"><span>THE FLOOR IS YOURS</span><span>RESPONSE NOTE</span></div>
+        <button class="close-button" type="button" data-close-quote aria-label="Close response form">×</button>
+        <p class="docket-kicker">QUOTE &amp; RESPOND</p>
+        <h2 id="quote-title">What should the witness address?</h2>
+        <blockquote id="quoted-text" class="quoted-text"></blockquote>
+        <label for="quote-target">Choose a mascot to respond</label>
+        <select id="quote-target" required>
+          <option value="ignis">Ignis · Team Pro</option>
+          <option value="bunny">Bunny · Team Pro</option>
+          <option value="shell">Master Shell · Team Pro</option>
+          <option value="kuro">Kuro · Team Con</option>
+          <option value="bubbles">Bubbles · Team Con</option>
+          <option value="coo">Coo · Team Con</option>
+        </select>
+        <label for="quote-stance">Set the response stance</label>
+        <select id="quote-stance" required>
+          <option value="In Favor">In Favor</option>
+          <option value="Against">Against</option>
+          <option value="Grudgingly In Favor">Grudgingly In Favor</option>
+        </select>
+        <label for="steering">Add your question or counterpoint</label>
+        <textarea id="steering" rows="3" maxlength="350" required placeholder="Ask for evidence, challenge an assumption, or add context..."></textarea>
+        <p id="quote-error" class="docket-error" role="alert" hidden></p>
+        <div class="docket-actions">
+          <button class="paper-cancel" type="button" data-close-quote>CANCEL</button>
+          <button class="file-case" type="submit">CALL FOR A RESPONSE <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="court-action-modal" class="paper-dialog court-action-dialog" aria-labelledby="court-action-title">
+      <form>
+        <div class="paper-topline"><span>THE JUDGE'S GAVEL</span><span>COURT ACTIONS</span></div>
+        <button id="close-court-actions" class="close-button" type="button" aria-label="Close court actions">×</button>
+        <p class="docket-kicker">ORDER IN THE COURT</p>
+        <h2 id="court-action-title">What should happen next?</h2>
+        <p id="court-action-status" class="court-action-status" role="status" aria-live="polite"></p>
+        <div id="court-actions-main" class="court-action-list">
+          <button id="continue-hearing" class="file-case" type="button">CONTINUE HEARING</button>
+          <button id="rule-by-owl" class="file-case" type="button">ASK THE OWL TO RULE</button>
+          <button id="rule-by-human" class="file-case" type="button">I'LL JUDGE THE CASE</button>
+          <button id="regenerate-last" class="paper-cancel" type="button">REGENERATE LAST TESTIMONY</button>
+          <button id="quote-last" class="paper-cancel" type="button">QUOTE &amp; RESPOND TO LAST TURN</button>
+        </div>
+        <div id="human-verdict-options" class="court-action-list" hidden>
+          <label for="human-verdict-reason">Your ruling (optional note)</label>
+          <textarea id="human-verdict-reason" rows="2" maxlength="500" placeholder="State the deciding reason..."></textarea>
+          <button class="file-case human-verdict-choice" type="button" data-human-verdict="Team Pro wins">TEAM PRO WINS</button>
+          <button class="file-case human-verdict-choice" type="button" data-human-verdict="Team Con wins">TEAM CON WINS</button>
+          <button class="paper-cancel human-verdict-choice" type="button" data-human-verdict="Tie">RULE A TIE</button>
+          <button class="paper-cancel human-verdict-choice" type="button" data-human-verdict="Insufficient evidence">INSUFFICIENT EVIDENCE</button>
+          <button id="back-court-actions" class="paper-cancel" type="button">BACK</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="project-info-modal" class="paper-dialog project-info-dialog" aria-labelledby="project-info-title">
+      <form>
+        <div class="paper-topline"><span>THE CLERK'S ARCHIVE</span><span>PROJECT FILE</span></div>
+        <button id="close-project-info" class="close-button" type="button" aria-label="Close project information">×</button>
+        <p class="docket-kicker">ABOUT THIS COURT</p>
+        <h2 id="project-info-title">ArgueAI</h2>
+        <div class="project-info-copy">
+          <p>Created by <strong>Gaayatri and Gouri</strong> for a 5th semester Agentic AI project on multi-agent debate systems.</p>
+          <p>Built with Gemini, Gemini Notebook, GitHub Copilot in VS Code, NVIDIA APIs, and other development tools.</p>
+          <p>All characters are fictional and created for this project. Any resemblance to real people or events is coincidental.</p>
+        </div>
+        <a class="project-repo-link" href="https://github.com/gaayatri007/MultiArgueAI" target="_blank" rel="noopener noreferrer">VIEW THE PROJECT ON GITHUB ↗</a>
+        <div class="docket-actions"><button id="close-project-info-footer" class="paper-cancel" type="button">BACK TO COURT</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="citation-modal" class="citation-modal" aria-labelledby="citation-title">
+      <header class="citation-browser-bar">
+        <div class="citation-address"><span class="secure-mark" aria-hidden="true">●</span><span id="citation-url-display">CITED WEB RESOURCE</span></div>
+        <div class="citation-bar-actions">
+          <a id="citation-link" class="source-button" href="#" target="_blank" rel="noopener noreferrer">OPEN ORIGINAL ↗</a>
+          <button id="close-citation" class="citation-close" type="button" aria-label="Return to courtroom">×</button>
+        </div>
+      </header>
+      <div class="citation-workspace">
+        <div class="citation-preview-frame">
+          <div class="preview-toolbar"><span class="preview-dots"><i></i><i></i><i></i></span><span id="citation-host" class="citation-host"></span><span class="preview-label">LIVE SOURCE PREVIEW</span></div>
+          <iframe id="citation-frame" title="Cited webpage preview" sandbox="allow-forms allow-scripts allow-popups" referrerpolicy="no-referrer" hidden></iframe>
+          <img id="citation-image" class="citation-image" alt="Cited image source" hidden>
+          <div id="citation-preview-note" class="citation-preview-note">Some publishers block in-app previews. Read the source excerpt or use OPEN ORIGINAL for the full page.</div>
+        </div>
+        <article class="citation-card">
+          <div class="citation-mascot">
+            <img id="citation-avatar" src="/gemininotebook/assets/kawaii_courtroom_sprites/02_Bunny_the_Pink_Rabbit/bunny_06_vn_citation_looking_up.png" alt="">
+            <span id="citation-fallback" class="avatar-fallback" hidden></span>
+          </div>
+          <p class="eyebrow">EXHIBIT · SOURCE IN THE RECORD</p>
+          <h2 id="citation-title">Citation</h2>
+          <p id="citation-context" class="citation-context"></p>
+          <blockquote id="citation-excerpt" class="citation-excerpt" hidden></blockquote>
+          <span id="citation-speaker" class="citation-speaker"></span>
+        </article>
+      </div>
+    </dialog>
+  </body>
+</html>

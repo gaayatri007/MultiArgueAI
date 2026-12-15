@@ -1,0 +1,3870 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <title>ArgueAI — Multi-Agent Visual Novel Courtroom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Nocturne Core Palette */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Fonts */
+      --font-headline: 'EB Garamond', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+
+      /* Style Effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.05);
+      --brass-glow: radial-gradient(circle at 88% 12%, rgba(223, 170, 91, 0.12), transparent 50%);
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+      --sky-tint: color-mix(in srgb, var(--tertiary) 12%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+
+      /* 2. Shared Tokens */
+      --positive: #52d19c;
+      --warning: #f0b45b;
+      --focus: #dfaa5b;
+
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* 3. Courtroom Stage, Teams & Antique Docket */
+      --court-wall: #2b1116;
+      --court-wall-stripe: #37161c;
+      --court-wall-peel: #1d0b0f;
+      --court-floor-dark: #1c120d;
+      --court-floor-plank: #291a12;
+      --court-lamp-warm: rgba(255, 206, 122, 0.26);
+      --court-lamp-core: #ffe59e;
+      --court-dark-veil: rgba(5, 8, 15, 0.92);
+      --court-scrim: rgba(10, 16, 29, 0.78);
+      --court-ceiling-fade: rgba(10, 16, 29, 0.72);
+      --court-gavel-pad-bg: rgba(10, 16, 29, 0.55);
+      --court-backdrop-blur: rgba(8, 12, 22, 0.88);
+      --court-shadow-drop: rgba(10, 16, 29, 0.55);
+      --court-shadow-card: rgba(10, 16, 29, 0.45);
+      --court-shadow-docket: rgba(0, 0, 0, 0.65);
+      --court-raised-tint: rgba(124, 196, 232, 0.14);
+      --court-video-glow: rgba(124, 196, 232, 0.16);
+      --parchment-input-bg: rgba(255, 255, 255, 0.55);
+      --parchment-card-bg: rgba(255, 255, 255, 0.35);
+      --parchment-card-hover: rgba(255, 255, 255, 0.72);
+
+      --team-blue: #58b4ff;
+      --team-blue-bg: rgba(24, 64, 118, 0.85);
+      --team-blue-border: #7cc4e8;
+      --team-red: #ff7c7c;
+      --team-red-bg: rgba(118, 28, 38, 0.85);
+      --team-red-border: #f27474;
+
+      --parchment-bg: #efe2c4;
+      --parchment-bg-deep: #dfd0ad;
+      --parchment-ink: #24190c;
+      --parchment-muted: #5c4932;
+      --parchment-border: #8d7149;
+      --wax-red: #9c2222;
+      --wax-red-dark: #6b1313;
+      --wax-ink: #fff4ec;
+
+      /* 4. Custom Speech Box Themes (WCAG AA compliant) */
+      --kuro-box-bg: rgba(15, 15, 20, 0.9);
+      --kuro-box-border: #f5f5fa;
+      --kuro-box-text: #f5f5fa;
+
+      --bunny-box-bg: rgba(124, 24, 62, 0.92);
+      --bunny-box-border: #ff9ec4;
+      --bunny-box-accent: #ffd1e3;
+      --bunny-box-text: #fff5f8;
+
+      --ignis-box-bg: rgba(12, 23, 54, 0.94);
+      --ignis-box-border: #e5b756;
+      --ignis-box-ember: #ff7a3c;
+      --ignis-box-text: #ffe9ad;
+
+      --bubbles-box-bg: rgba(168, 48, 12, 0.92);
+      --bubbles-box-border: #4ee2ff;
+      --bubbles-box-text: #fff380;
+
+      --shell-box-bg: rgba(28, 56, 40, 0.94);
+      --shell-box-border: #6e4a2b;
+      --shell-box-rune: #c8b68a;
+      --shell-box-text: #f3efe2;
+
+      --coo-box-bg: rgba(45, 53, 66, 0.94);
+      --coo-box-border: #9aa7b8;
+      --coo-box-stamp: #6be0ff;
+      --coo-box-text: #edf2f7;
+
+      /* 5. Pixel Art Sprite Palette Tokens */
+      --px-ink: #0c0e14;
+      --px-white: #f8f7f2;
+      --px-shock-bg: #ffffff;
+      --px-blush: #ff7597;
+      --px-wood-1: #7a4b2a;
+      --px-wood-2: #5b361c;
+      --px-wood-3: #3c2210;
+      --px-brass: #e5b756;
+      --px-brass-dark: #9c7224;
+
+      --px-kuro-fur: #1d202b;
+      --px-kuro-dark: #10121a;
+      --px-kuro-glasses: #ffd447;
+      --px-kuro-scarf: #4ee2ff;
+      --px-kuro-eye: #ffda55;
+
+      --px-bunny-fur: #ffb5cf;
+      --px-bunny-shade: #e889ad;
+      --px-bunny-ear: #ffdbe9;
+      --px-bunny-berry: #ff3b6b;
+      --px-bunny-leaf: #52d19c;
+      --px-bunny-pad: #fff5e6;
+
+      --px-ignis-navy: #1d3566;
+      --px-ignis-shade: #122142;
+      --px-ignis-belly: #4c6aa8;
+      --px-ignis-gold: #ffd15c;
+      --px-ignis-ember: #ff6e3a;
+      --px-ignis-scroll: #f2e5c6;
+
+      --px-bubbles-fish: #ff8c2b;
+      --px-bubbles-fin: #ffb85c;
+      --px-bubbles-bowl: #94ecff;
+      --px-bubbles-water: #2c92b8;
+      --px-bubbles-tie: #2d6bff;
+
+      --px-shell-skin: #73a878;
+      --px-shell-shade: #4e7d53;
+      --px-shell-oak: #6e4526;
+      --px-shell-carve: #99663d;
+      --px-shell-tea: #e8e0cf;
+      --px-shell-rim: #c4d1db;
+
+      --px-coo-slate: #7a8699;
+      --px-coo-wing: #545f70;
+      --px-coo-visor: #4ee2ff;
+      --px-coo-board: #8a623c;
+      --px-coo-beak: #f0b254;
+
+      --px-owl-1: #6b4e38;
+      --px-owl-2: #b5926b;
+      --px-owl-eye: #ffd447;
+
+      --px-quill-feather: #f2ece1;
+      --px-quill-rib: #dfaa5b;
+      --px-quill-nib: #7cc4e8;
+
+      /* 6. Level-4 Full-Screen Citation Media Tokens */
+      --cite-paper: #faf8f3;
+      --cite-paper-alt: #efece4;
+      --cite-ink: #171a21;
+      --cite-ink-muted: #4b5563;
+      --cite-rule: #d0cabd;
+      --cite-highlight: #fff099;
+      --cite-highlight-border: #d99b16;
+      --cite-link: #1b5e8a;
+      --cite-news-accent: #8f1d22;
+      --cite-video-bg: #0c121e;
+      --cite-video-bar: #1a2438;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Custom Cursor Modes */
+    .stage-cursor-point { cursor: pointer; }
+    .stage-cursor-select { cursor: cell; }
+
+    /* Layout Shell */
+    .app-shell {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+      background-image: var(--brass-glow);
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-lg);
+      background: var(--surface-container-low);
+      border-bottom: var(--hairline);
+    }
+    .brand-group {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 500;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+    .brand-title em {
+      color: var(--primary);
+      font-style: italic;
+      font-weight: 400;
+    }
+    .coord-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+    .case-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--brass-tint);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      max-width: 34ch;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+      border-color: var(--on-primary-container);
+    }
+    .btn-sky {
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 40%, transparent);
+    }
+    .btn-sky:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tertiary) 22%, transparent);
+    }
+    .btn-danger {
+      background: color-mix(in srgb, var(--error) 16%, transparent);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 45%, transparent);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+    }
+    .btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-lg) var(--space-xl);
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .workspace.inspector-open {
+      grid-template-columns: minmax(0, 1fr) 410px;
+      align-items: start;
+    }
+    .workspace * { min-width: 0; }
+
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    /* Courtroom Stage Container */
+    .court-stage {
+      position: relative;
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      background-color: var(--court-wall);
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          var(--court-wall) 0 28px,
+          var(--court-wall-stripe) 28px 34px,
+          var(--court-wall-peel) 34px 36px
+        );
+      min-height: 540px;
+      display: grid;
+      grid-template-rows: auto 1fr auto auto;
+      box-shadow: var(--panel-highlight);
+    }
+
+    /* Screen Shake & Judge Desk Wobble */
+    @keyframes cameraShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-7px, 5px); }
+      30% { transform: translate(7px, -5px); }
+      45% { transform: translate(-6px, -4px); }
+      60% { transform: translate(5px, 4px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+    @keyframes deskWobble {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      20% { transform: rotate(-1.5deg) translateY(3px); }
+      45% { transform: rotate(1.3deg) translateY(-2px); }
+      70% { transform: rotate(-0.7deg) translateY(1px); }
+    }
+    @keyframes lampFlicker3 {
+      0% { opacity: 0.92; }
+      14% { opacity: 0.15; }
+      26% { opacity: 0.85; }
+      40% { opacity: 0.12; }
+      55% { opacity: 0.90; }
+      70% { opacity: 0.20; }
+      85% { opacity: 0.05; }
+      100% { opacity: 0; }
+    }
+    @keyframes shockwaveRing {
+      0% { transform: scale(0.3); opacity: 0.95; }
+      100% { transform: scale(2.8); opacity: 0; }
+    }
+    @keyframes bobFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes emberFloat {
+      0%, 100% { transform: translateY(0); opacity: 0.9; }
+      50% { transform: translateY(-4px); opacity: 0.45; }
+    }
+    @keyframes bubbleRise {
+      0% { transform: translateY(4px); opacity: 0.35; }
+      50% { transform: translateY(-3px); opacity: 0.95; }
+      100% { transform: translateY(-8px); opacity: 0.25; }
+    }
+
+    .court-stage.is-shaking {
+      animation: cameraShake 420ms var(--ease-out);
+    }
+    .court-stage.is-shaking .judge-bench {
+      animation: deskWobble 460ms var(--ease-out);
+    }
+
+    /* Dark Lighting Veil & Overhead Lamp Cone */
+    .lighting-veil {
+      position: absolute;
+      inset: 0;
+      background: var(--court-dark-veil);
+      pointer-events: none;
+      z-index: 45;
+      opacity: 0;
+      transition: opacity var(--dur-long) var(--ease-out);
+    }
+    .court-stage.is-dark-court .lighting-veil {
+      opacity: 1;
+    }
+    .court-stage.is-flickering .lighting-veil {
+      animation: lampFlicker3 1.4s steps(2, end) forwards;
+    }
+
+    .lamp-cone {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 92%;
+      height: 75%;
+      background: radial-gradient(ellipse at 50% 4%, var(--court-lamp-warm), transparent 72%);
+      pointer-events: none;
+      z-index: 2;
+      transition: opacity var(--dur-long) var(--ease-out);
+    }
+    .court-stage.is-dark-court .lamp-cone { opacity: 0.08; }
+
+    /* Stage Top Strip: Hanging Lamp + Secret Wise Owl Portrait + Stage Controls */
+    .stage-ceiling {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: linear-gradient(to bottom, var(--court-ceiling-fade), transparent);
+    }
+    .stage-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--court-scrim);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+    .stage-badge.is-alert {
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    /* Secret Wise Owl Framed Portrait on Back Wall */
+    .owl-portrait {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--court-floor-plank);
+      border: 3px solid var(--px-brass-dark);
+      box-shadow: inset 0 0 0 2px var(--px-ink);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      cursor: pointer;
+      transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .owl-portrait.is-awake {
+      border-color: var(--primary);
+      transform: scale(1.04);
+    }
+    .owl-caption {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      max-width: 18ch;
+      line-height: 1.25;
+    }
+    .owl-portrait.is-awake .owl-caption {
+      color: var(--primary);
+    }
+
+    /* Hanging Lamp Pixel Anchor */
+    .hanging-lamp {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+    .lamp-cord {
+      width: 3px;
+      height: 14px;
+      background: var(--px-ink);
+    }
+    .lamp-shade {
+      width: 44px;
+      height: 14px;
+      background: var(--px-brass-dark);
+      border: 2px solid var(--px-ink);
+      border-radius: 6px 6px 0 0;
+    }
+    .lamp-bulb {
+      width: 16px;
+      height: 8px;
+      background: var(--court-lamp-core);
+      border: 2px solid var(--px-ink);
+      border-top: none;
+    }
+
+    /* Benches Arena: Team Blue FOR vs Team Red AGAINST */
+    .benches-row {
+      position: relative;
+      z-index: 4;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-md) var(--space-lg) var(--space-sm);
+      align-items: end;
+    }
+    .team-bench {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .team-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: var(--space-sm);
+    }
+    .team-banner.is-blue {
+      background: var(--team-blue-bg);
+      border: 2px solid var(--team-blue-border);
+      color: var(--on-surface);
+    }
+    .team-banner.is-red {
+      background: var(--team-red-bg);
+      border: 2px solid var(--team-red-border);
+      color: var(--on-surface);
+    }
+
+    /* Decoupled Mini-Sprites Layer (Z-INDEX 2, BEHIND U-TABLE Z-INDEX 4) */
+    .bench-stage-stack {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      height: 132px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+    }
+    .mini-sprites-layer {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+      width: 88%;
+      align-items: end;
+      transform: translateY(22px);
+    }
+    .mini-mascot-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: transparent;
+      border: 2px solid transparent;
+      border-radius: var(--rounded);
+      padding: 2px;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .mini-mascot-btn:hover {
+      transform: translateY(-5px);
+      border-color: var(--primary);
+    }
+    .mini-mascot-btn.is-presenting {
+      transform: translateY(-10px);
+    }
+    .mini-mascot-btn.is-frozen {
+      opacity: 0.65;
+    }
+    .mini-name-tag {
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      background: var(--court-scrim);
+      color: var(--on-surface);
+      padding: 1px 5px;
+      border-radius: var(--rounded);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+    .mini-mascot-btn.is-presenting .mini-name-tag {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    /* Flippable Semi-Circular U-Table Asset Layer (Z-INDEX 4, IN FRONT OF MINI SPRITES) */
+    .u-table-layer {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+    .u-table-svg {
+      width: 100%;
+      max-width: 350px;
+      height: 54px;
+      display: block;
+      transition: transform var(--dur-short) var(--ease-out);
+    }
+    .u-table-svg.is-flipped {
+      transform: scaleX(-1);
+    }
+
+    /* Tier 2 VS Match Glare Banner (Inline on Stage when triggered) */
+    .vs-glare-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: var(--court-backdrop-blur);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      padding: var(--space-lg);
+    }
+    .vs-glare-overlay.is-open { display: flex; }
+    .vs-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+      width: 100%;
+      max-width: 780px;
+    }
+    .vs-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border-radius: var(--rounded-lg);
+      background: var(--surface-container);
+    }
+    .vs-card.is-blue { border: 2px solid var(--team-blue-border); }
+    .vs-card.is-red { border: 2px solid var(--team-red-border); }
+    .vs-bolt {
+      font-family: var(--font-headline);
+      font-size: 2.25rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* Foreground Tier 3 VN Speech Bust + Custom Speech Box */
+    .vn-foreground {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 185px minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: end;
+      padding: var(--space-sm) var(--space-lg) var(--space-md);
+      background: linear-gradient(to top, var(--court-floor-dark) 0%, var(--court-floor-plank) 62%, transparent 100%);
+    }
+    .bust-frame {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 170px;
+    }
+    .pose-chip {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      padding: 2px 8px;
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      border: var(--hairline-strong);
+      color: var(--tertiary);
+      margin-bottom: var(--space-xs);
+    }
+    .pose-chip.is-shocked {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+      font-weight: 700;
+    }
+
+    /* Floating Evidence Pill above Speech Box */
+    .speech-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .floating-evidence-card {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--surface-container-high);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      animation: bobFloat 2.4s ease-in-out infinite;
+    }
+    .floating-evidence-card:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* 6 Custom Character Speech Box Themes */
+    .speech-box {
+      position: relative;
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .speech-box.theme-kuro {
+      background: var(--kuro-box-bg);
+      border: 2px solid var(--kuro-box-border);
+      color: var(--kuro-box-text);
+    }
+    .speech-box.theme-bunny {
+      background: var(--bunny-box-bg);
+      border: 3px double var(--bunny-box-border);
+      box-shadow: inset 0 0 0 2px var(--bunny-box-accent);
+      color: var(--bunny-box-text);
+    }
+    .speech-box.theme-ignis {
+      background: var(--ignis-box-bg);
+      border: 3px solid var(--ignis-box-border);
+      color: var(--ignis-box-text);
+    }
+    .speech-box.theme-bubbles {
+      background: var(--bubbles-box-bg);
+      border: 3px dashed var(--bubbles-box-border);
+      color: var(--bubbles-box-text);
+    }
+    .speech-box.theme-shell {
+      background: var(--shell-box-bg);
+      border: 4px solid var(--shell-box-border);
+      box-shadow: inset 0 0 0 2px var(--shell-box-rune);
+      color: var(--shell-box-text);
+    }
+    .speech-box.theme-coo {
+      background: var(--coo-box-bg);
+      border: 2px solid var(--coo-box-border);
+      color: var(--coo-box-text);
+    }
+
+    /* Speech Box Corner Motifs */
+    .speech-decor {
+      position: absolute;
+      top: -9px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+      font-size: 0.75rem;
+    }
+    .decor-ember {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: var(--ignis-box-ember);
+      animation: emberFloat 1s ease-in-out infinite;
+    }
+    .decor-bubble {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 2px solid var(--bubbles-box-border);
+      animation: bubbleRise 1.4s ease-in-out infinite;
+    }
+
+    .speech-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+      border-bottom: 1px solid currentColor;
+      padding-bottom: var(--space-xs);
+    }
+    .speaker-identity {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 700;
+      font-size: 0.9375rem;
+    }
+    .speaker-style-tag {
+      font-size: 0.72rem;
+      opacity: 0.9;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .speech-text {
+      margin: var(--space-xs) 0 var(--space-md);
+      font-size: 0.96rem;
+      line-height: 1.55;
+      min-height: 3.1em;
+    }
+    .speech-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .speech-actions-left, .speech-actions-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    /* Foreground Judge Bench + Interactive Draggable Gavel */
+    .judge-bench {
+      position: relative;
+      z-index: 15;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      padding: var(--space-sm) var(--space-lg);
+      background: linear-gradient(to bottom, var(--px-wood-1) 0%, var(--px-wood-2) 35%, var(--px-wood-3) 100%);
+      border-top: 4px solid var(--px-brass);
+      transform-origin: center bottom;
+    }
+    .judge-bench-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .judge-plaque {
+      background: var(--px-wood-3);
+      border: 2px solid var(--px-brass);
+      color: var(--px-brass);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .gavel-zone {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .gavel-pad {
+      position: relative;
+      width: 148px;
+      height: 76px;
+      background: var(--court-gavel-pad-bg);
+      border: 2px dashed var(--px-brass);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 6px;
+      user-select: none;
+      touch-action: none;
+    }
+    .gavel-threshold-line {
+      position: absolute;
+      top: 18px;
+      left: 8px;
+      right: 8px;
+      border-top: 1px dashed var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      color: var(--tertiary);
+      text-align: center;
+      pointer-events: none;
+    }
+    .gavel-pad.is-raised {
+      border-color: var(--tertiary);
+      background: var(--court-raised-tint);
+    }
+    .gavel-draggable {
+      position: relative;
+      z-index: 4;
+      cursor: grab;
+      transition: transform 80ms linear;
+      touch-action: none;
+    }
+    .gavel-draggable:active { cursor: grabbing; }
+    .gavel-block {
+      width: 68px;
+      height: 12px;
+      background: var(--px-wood-1);
+      border: 2px solid var(--px-ink);
+      border-radius: 2px;
+    }
+    .shockwave-ring {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      border: 4px solid var(--primary);
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .shockwave-ring.is-bang {
+      animation: shockwaveRing 450ms var(--ease-out) forwards;
+    }
+
+    /* Judge Steer & Quill Typing Dock */
+    .steer-panel {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .steer-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .input-label {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: var(--space-xs);
+    }
+    .steer-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .quill-stage {
+      position: relative;
+      width: 56px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .quill-svg {
+      transition: transform 90ms ease-out;
+    }
+    .quill-stage.is-writing .quill-svg {
+      transform: translateY(-3px) rotate(-10deg);
+    }
+    .quill-stage.is-wiping .quill-svg {
+      transform: scaleX(-1) rotate(24deg) translateX(4px);
+    }
+    .feather-wipe-streak {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, var(--sky-tint), transparent);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .quill-stage.is-wiping .feather-wipe-streak {
+      opacity: 1;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      font-size: var(--body-size);
+    }
+    .select-input { padding-right: var(--space-xl); }
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .chip-btn {
+      min-height: 32px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .chip-btn:hover {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+    }
+
+    /* Live Multi-Agent Inspector Drawer */
+    .inspector-drawer {
+      display: none;
+      flex-direction: column;
+      background: var(--surface-container);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--panel-highlight);
+      overflow: hidden;
+    }
+    .workspace.inspector-open .inspector-drawer {
+      display: flex;
+    }
+    .inspector-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      border-bottom: var(--hairline);
+    }
+    .inspector-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: var(--hairline);
+      background: var(--surface-container-low);
+    }
+    .tab-btn {
+      min-height: 42px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      padding: var(--space-xs);
+    }
+    .tab-btn.is-active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--surface-container);
+    }
+    .inspector-body {
+      padding: var(--space-md);
+      max-height: 620px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .observation-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .kv-tile {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+    }
+    .kv-label {
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .kv-val {
+      font-family: var(--font-label);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+    .agent-roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .agent-state-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+    }
+    .agent-state-row.is-current { border-color: var(--primary); }
+    .queue-item {
+      padding: var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      border-left: 3px solid var(--tertiary);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.74rem;
+    }
+    .queue-item.is-gavel { border-left-color: var(--error); }
+    .queue-item.is-citation { border-left-color: var(--primary); }
+    .queue-item.is-steer { border-left-color: var(--positive); }
+
+    /* =========================================================================
+       FULL-SCREEN 4TH-LEVEL RESOURCE CITATION VIEW (VIEWPORT OVERLAY BACKDROP)
+       ========================================================================= */
+    .citation-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      display: none;
+      flex-direction: column;
+      background: var(--cite-paper);
+      color: var(--cite-ink);
+    }
+    .citation-backdrop.is-open { display: flex; }
+
+    .citation-browser-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-lg);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-bottom: 2px solid var(--primary);
+    }
+    .citation-url-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .citation-type-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    /* Full-Screen Live Media Canvas */
+    .citation-media-scroll {
+      position: relative;
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-xl) var(--space-xl) 250px;
+    }
+    .citation-media-shell {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Resource Style 1: News Article */
+    .media-news {
+      background: var(--cite-paper);
+      border-top: 4px solid var(--cite-news-accent);
+      padding-top: var(--space-md);
+    }
+    .news-masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2px solid var(--cite-ink);
+      padding-bottom: var(--space-xs);
+      margin-bottom: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      color: var(--cite-news-accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .media-news h2 {
+      font-family: var(--font-headline);
+      font-size: clamp(1.8rem, 1.4rem + 1.5vw, 2.6rem);
+      line-height: 1.12;
+      margin: 0 0 var(--space-sm);
+      color: var(--cite-ink);
+    }
+    .news-columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      margin-top: var(--space-md);
+    }
+
+    /* Resource Style 2: Wikipedia */
+    .media-wiki {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .wiki-title {
+      font-family: var(--font-headline);
+      font-size: 2rem;
+      border-bottom: 1px solid var(--cite-rule);
+      padding-bottom: var(--space-xs);
+      margin: 0 0 var(--space-md);
+    }
+    .wiki-infobox {
+      background: var(--cite-paper-alt);
+      border: 1px solid var(--cite-rule);
+      padding: var(--space-md);
+      font-size: 0.85rem;
+    }
+    .wiki-infobox table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .wiki-infobox th, .wiki-infobox td {
+      text-align: left;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--cite-rule);
+      vertical-align: top;
+    }
+
+    /* Resource Style 3: Web Policy Brief */
+    .media-web {
+      background: var(--cite-paper-alt);
+      border: 1px solid var(--cite-rule);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+    }
+    .web-metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: var(--space-md);
+      margin: var(--space-md) 0;
+    }
+    .web-metric-card {
+      background: var(--cite-paper);
+      border: 1px solid var(--cite-rule);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+    }
+    .web-metric-val {
+      font-family: var(--font-label);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--cite-link);
+    }
+
+    /* Resource Style 4: Video Player */
+    .media-video-stage {
+      background: var(--cite-video-bg);
+      color: var(--on-surface);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      border: 2px solid var(--outline);
+    }
+    .video-screen {
+      position: relative;
+      min-height: 290px;
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: radial-gradient(circle at 50% 35%, var(--court-video-glow), transparent 65%);
+    }
+    .video-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--cite-video-bar);
+      border-top: var(--hairline);
+    }
+    .video-transcript-strip {
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container);
+      border-top: var(--hairline);
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+    }
+
+    /* Highlighted Cited Excerpt inside Live Media */
+    .cited-highlight-block {
+      background: var(--cite-highlight);
+      border-left: 4px solid var(--cite-highlight-border);
+      padding: var(--space-sm) var(--space-md);
+      margin: var(--space-md) 0;
+      color: var(--cite-ink);
+      font-weight: 500;
+    }
+
+    /* Level-4 Pointing Mascot IN FRONT of Full-Screen Backdrop */
+    .tier4-foreground-dock {
+      position: fixed;
+      left: var(--space-lg);
+      right: var(--space-lg);
+      bottom: var(--space-md);
+      z-index: 925;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-md);
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .tier4-sprite-holder {
+      pointer-events: auto;
+      flex-shrink: 0;
+      filter: drop-shadow(0 8px 18px var(--court-shadow-drop));
+    }
+    .tier4-callout-card {
+      pointer-events: auto;
+      flex: 1;
+      max-width: 680px;
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      box-shadow: 0 12px 32px var(--court-shadow-card);
+    }
+
+    /* =========================================================================
+       MODALS & OVERLAYS (Dark Boot Splash, Antique Docket, Transcript, Settings)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 800;
+      background: var(--court-dark-veil);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-lg);
+    }
+    .modal-backdrop.is-open { display: flex; }
+
+    /* Boot Dark Loading Court Splash */
+    .boot-card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      text-align: center;
+      box-shadow: var(--panel-highlight);
+    }
+    .boot-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-sm);
+      margin: var(--space-lg) 0;
+    }
+    .engine-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+
+    /* Antique Parchment Court Docket */
+    .docket-parchment {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(160deg, var(--parchment-bg), var(--parchment-bg-deep));
+      color: var(--parchment-ink);
+      border: 4px double var(--parchment-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      box-shadow: 0 18px 48px var(--court-shadow-docket);
+    }
+    .docket-parchment h2 {
+      margin: 0 0 var(--space-xs);
+      font-family: var(--font-headline);
+      font-size: 1.85rem;
+      color: var(--parchment-ink);
+    }
+    .docket-parchment .docket-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--parchment-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: var(--space-md);
+    }
+    .docket-input {
+      width: 100%;
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--parchment-input-bg);
+      color: var(--parchment-ink);
+      border: 2px solid var(--parchment-border);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-size: 1.2rem;
+    }
+    .docket-presets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-sm);
+      margin: var(--space-md) 0 var(--space-lg);
+    }
+    .preset-card {
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--parchment-card-bg);
+      border: 1px solid var(--parchment-border);
+      border-radius: var(--rounded);
+      color: var(--parchment-ink);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .preset-card:hover { background: var(--parchment-card-hover); }
+    .wax-seal-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 48px;
+      padding: 0 var(--space-lg);
+      background: radial-gradient(circle at 35% 35%, var(--wax-red), var(--wax-red-dark));
+      color: var(--wax-ink);
+      border: 2px solid var(--wax-red-dark);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    /* Standard Nocturne Modal (Transcript History & Settings) */
+    .nocturne-modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--surface-container);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      color: var(--on-surface);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .transcript-entry {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      margin-bottom: var(--space-sm);
+      cursor: cell;
+    }
+    .transcript-entry:hover {
+      border-color: var(--tertiary);
+    }
+
+    .status-toast {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--positive);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .workspace.inspector-open {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .topbar { padding: var(--space-sm) var(--space-md); }
+      .workspace { padding: var(--space-sm); }
+      .benches-row { grid-template-columns: 1fr; gap: var(--space-md); }
+      .vn-foreground { grid-template-columns: 1fr; }
+      .bust-frame { min-height: 120px; }
+      .steer-row { grid-template-columns: auto minmax(0, 1fr); }
+      .news-columns, .media-wiki, .vs-grid { grid-template-columns: 1fr; }
+      .tier4-foreground-dock { flex-direction: column; align-items: flex-start; }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <h1 class="brand-title">Argue<em>AI</em> Courtroom</h1>
+        <span class="coord-label">Multi-Agent Debate · EN-IN</span>
+        <span id="active-case-pill" class="case-pill" title="Current Debate Topic">Case: Digital Public Infrastructure</span>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-sm" onclick="triggerCourtFlicker()">
+          <i data-lucide="lamp-ceiling" width="16" height="16"></i> Flicker Lights
+        </button>
+        <button type="button" class="btn btn-sm" onclick="openDocketModal()">
+          <i data-lucide="scroll-text" width="16" height="16"></i> Docket
+        </button>
+        <button type="button" class="btn btn-sm" onclick="toggleVsGlare(true)">
+          <i data-lucide="swords" width="16" height="16"></i> VS Glare
+        </button>
+        <button type="button" class="btn btn-sm" onclick="openTranscriptModal()">
+          <i data-lucide="history" width="16" height="16"></i> Transcript
+        </button>
+        <button type="button" id="btn-inspector-toggle" class="btn btn-sky btn-sm is-active" onclick="toggleInspector()">
+          <i data-lucide="terminal" width="16" height="16"></i> Inspector
+        </button>
+        <button type="button" class="btn btn-sm" onclick="openSettingsModal()">
+          <i data-lucide="settings" width="16" height="16"></i> Settings
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Courtroom Stage + Live Multi-Agent Inspector -->
+    <main id="workspace-grid" class="workspace inspector-open">
+      <section class="stage-column" aria-label="Visual Novel Courtroom Stage">
+        <!-- Courtroom Stage -->
+        <div id="court-stage" class="court-stage">
+          <div class="lighting-veil" aria-hidden="true"></div>
+          <div class="lamp-cone" aria-hidden="true"></div>
+
+          <!-- Ceiling: Status Badges, Hanging Lamp, Secret Wise Owl Portrait -->
+          <div class="stage-ceiling">
+            <div class="stage-status-bar">
+              <span id="phase-badge" class="stage-badge">PHASE: DELIBERATING</span>
+              <span id="streak-badge" class="stage-badge">INTERRUPTS: 0 / 3</span>
+              <button type="button" class="btn btn-sm" onclick="flipUTables()" title="Flip modular semi-circular U-table asset orientation">
+                <i data-lucide="flip-horizontal-2" width="14" height="14"></i> Flip U-Table (<span id="utable-flip-label">Standard</span>)
+              </button>
+            </div>
+
+            <div class="hanging-lamp" aria-hidden="true">
+              <div class="lamp-cord"></div>
+              <div class="lamp-shade"></div>
+              <div class="lamp-bulb"></div>
+            </div>
+
+            <div id="owl-portrait" class="owl-portrait" role="button" tabindex="0" onclick="triggerOwlSecret()" onkeydown="if(event.key==='Enter')triggerOwlSecret()" title="Framed Portrait of the Wise Owl (Secret Mascot)">
+              <div id="owl-sprite-slot"></div>
+              <div class="owl-caption" id="owl-caption">Wise Owl Portrait · Dormant (Interrupt 3x or Offline)</div>
+            </div>
+          </div>
+
+          <!-- Decoupled Tier 1 Mini-Sprites Behind Flippable Semi-Circular U-Tables -->
+          <div class="benches-row">
+            <!-- Team Blue: FOR -->
+            <div class="team-bench">
+              <div class="team-banner is-blue">Team Blue · FOR (Pro)</div>
+              <div class="bench-stage-stack">
+                <div id="bench-blue-sprites" class="mini-sprites-layer"></div>
+                <div class="u-table-layer" aria-hidden="true">
+                  <svg id="utable-blue" class="u-table-svg" viewBox="0 0 320 64" shape-rendering="crispEdges">
+                    <path d="M16,6 L304,6 L314,22 L314,56 L6,56 L6,22 Z" fill="var(--px-wood-2)" stroke="var(--px-ink)" stroke-width="4"/>
+                    <path d="M18,8 Q160,34 302,8 L310,20 Q160,48 10,20 Z" fill="var(--px-wood-1)" stroke="var(--px-ink)" stroke-width="3"/>
+                    <rect x="132" y="28" width="56" height="14" fill="var(--team-blue-bg)" stroke="var(--team-blue-border)" stroke-width="2"/>
+                    <rect x="20" y="34" width="14" height="14" fill="var(--px-brass-dark)"/>
+                    <rect x="286" y="34" width="14" height="14" fill="var(--px-brass-dark)"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Team Red: AGAINST -->
+            <div class="team-bench">
+              <div class="team-banner is-red">Team Red · AGAINST (Con)</div>
+              <div class="bench-stage-stack">
+                <div id="bench-red-sprites" class="mini-sprites-layer"></div>
+                <div class="u-table-layer" aria-hidden="true">
+                  <svg id="utable-red" class="u-table-svg is-flipped" viewBox="0 0 320 64" shape-rendering="crispEdges">
+                    <path d="M16,6 L304,6 L314,22 L314,56 L6,56 L6,22 Z" fill="var(--px-wood-2)" stroke="var(--px-ink)" stroke-width="4"/>
+                    <path d="M18,8 Q160,34 302,8 L310,20 Q160,48 10,20 Z" fill="var(--px-wood-1)" stroke="var(--px-ink)" stroke-width="3"/>
+                    <rect x="132" y="28" width="56" height="14" fill="var(--team-red-bg)" stroke="var(--team-red-border)" stroke-width="2"/>
+                    <rect x="20" y="34" width="14" height="14" fill="var(--px-brass-dark)"/>
+                    <rect x="286" y="34" width="14" height="14" fill="var(--px-brass-dark)"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Foreground Tier 3 VN Speech Bust & Custom Character Speech Box -->
+          <div class="vn-foreground">
+            <div class="bust-frame">
+              <span id="pose-chip" class="pose-chip">TIER 3 · POSE 1</span>
+              <div id="tier3-bust-slot"></div>
+            </div>
+
+            <div class="speech-stack">
+              <button type="button" id="floating-evidence-btn" class="floating-evidence-card" onclick="openLevel4Citation()">
+                <i data-lucide="external-link" width="14" height="14"></i>
+                <span id="floating-evidence-label">Cited Source Ready · Click to Expand Tier 4 Full-Screen View</span>
+              </button>
+
+              <div id="speech-box" class="speech-box theme-kuro">
+                <div id="speech-decor" class="speech-decor" aria-hidden="true"></div>
+                <div class="speech-header">
+                  <div class="speaker-identity">
+                    <span id="speaker-name">Kuro</span>
+                    <span id="speaker-team-badge" class="stage-badge">AGAINST</span>
+                  </div>
+                  <span id="speaker-style-tag" class="speaker-style-tag">Rationally Negative · Flaw Finder</span>
+                </div>
+                <p id="speech-text" class="speech-text"></p>
+                <div class="speech-controls">
+                  <div class="speech-actions-left">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="advanceTurn()">
+                      <i data-lucide="chevron-right" width="15" height="15"></i> Next Turn
+                    </button>
+                    <button type="button" class="btn btn-sky btn-sm" onclick="openLevel4Citation()">
+                      <i data-lucide="maximize-2" width="14" height="14"></i> Cite Evidence (Tier 4)
+                    </button>
+                  </div>
+                  <div class="speech-actions-right">
+                    <button type="button" class="btn btn-sm" onclick="rerollTurn()" title="Re-roll current turn response">
+                      <i data-lucide="refresh-cw" width="14" height="14"></i> Re-roll
+                    </button>
+                    <button type="button" id="btn-freeze-dialogue" class="btn btn-sm" onclick="toggleFreezeDialogue()">
+                      <i data-lucide="pause" width="14" height="14"></i> Freeze
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Foreground Judge Desk & Interactive Drag-and-Slam Gavel -->
+          <div class="judge-bench">
+            <div class="judge-bench-info">
+              <span class="judge-plaque">Hon'ble Judge Bench</span>
+              <span class="coord-label" id="gavel-status-readout">Gavel: Resting · Drag above line &amp; release to slam</span>
+            </div>
+            <div class="gavel-zone">
+              <div id="gavel-pad" class="gavel-pad">
+                <div class="gavel-threshold-line">SLAM THRESHOLD</div>
+                <div id="gavel-shockwave" class="shockwave-ring" aria-hidden="true"></div>
+                <div id="gavel-draggable" class="gavel-draggable" title="Drag up past threshold and release to slam gavel">
+                  <svg width="72" height="44" viewBox="0 0 24 16" shape-rendering="crispEdges">
+                    <rect x="2" y="2" width="12" height="6" fill="var(--px-wood-1)" stroke="var(--px-ink)" stroke-width="1"/>
+                    <rect x="3" y="3" width="2" height="4" fill="var(--px-brass)"/>
+                    <rect x="11" y="3" width="2" height="4" fill="var(--px-brass)"/>
+                    <rect x="7" y="8" width="2" height="7" fill="var(--px-wood-2)" stroke="var(--px-ink)" stroke-width="0.6"/>
+                  </svg>
+                </div>
+                <div class="gavel-block" aria-hidden="true"></div>
+              </div>
+              <button type="button" class="btn btn-danger" onclick="triggerGavelSlam('button')" title="Slam gavel (Shortcut: G)">
+                <i data-lucide="gavel" width="16" height="16"></i> Slam Gavel
+              </button>
+            </div>
+          </div>
+
+          <!-- Tier 2 VS Match Glare Overlay -->
+          <div id="vs-glare-overlay" class="vs-glare-overlay" role="dialog" aria-label="VS Match Glare">
+            <span class="coord-label">Tier 2 · VS Match Intro Glare</span>
+            <div class="vs-grid">
+              <div class="vs-card is-blue">
+                <span class="team-banner is-blue">Team Blue · FOR</span>
+                <div id="vs-blue-sprite"></div>
+                <strong id="vs-blue-name">Bunny</strong>
+                <span class="coord-label" id="vs-blue-style">Emotionally Positive</span>
+              </div>
+              <div class="vs-bolt">VS</div>
+              <div class="vs-card is-red">
+                <span class="team-banner is-red">Team Red · AGAINST</span>
+                <div id="vs-red-sprite"></div>
+                <strong id="vs-red-name">Kuro</strong>
+                <span class="coord-label" id="vs-red-style">Rationally Negative</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="toggleVsGlare(false)">Proceed to Hearing</button>
+          </div>
+        </div>
+
+        <!-- Judge Steer & Quill Typing Panel -->
+        <div class="steer-panel">
+          <div class="steer-header">
+            <label for="steer-input" class="input-label">Judge Interjection &amp; Steer Prompt (Quill Scritch &amp; Backspace Feather Wipe)</label>
+            <span id="quill-state-label" class="coord-label">Quill: Idle</span>
+          </div>
+          <div class="steer-row">
+            <div id="quill-stage" class="quill-stage" aria-hidden="true">
+              <div class="feather-wipe-streak"></div>
+              <svg class="quill-svg" width="38" height="34" viewBox="0 0 16 14" shape-rendering="crispEdges">
+                <rect x="9" y="1" width="5" height="2" fill="var(--px-quill-feather)"/>
+                <rect x="7" y="3" width="6" height="2" fill="var(--px-quill-feather)"/>
+                <rect x="5" y="5" width="5" height="2" fill="var(--px-quill-rib)"/>
+                <rect x="4" y="7" width="4" height="2" fill="var(--px-quill-feather)"/>
+                <rect x="3" y="9" width="2" height="2" fill="var(--px-quill-rib)"/>
+                <rect x="1" y="11" width="2" height="2" fill="var(--px-quill-nib)"/>
+              </svg>
+            </div>
+            <input type="text" id="steer-input" class="text-input" value="" placeholder="Type judicial steer or counter-directive (Backspace triggers feather wipe)…">
+            <button type="button" class="btn btn-primary" onclick="submitSteerInterjection()">
+              <i data-lucide="feather" width="16" height="16"></i> Interject &amp; Steer
+            </button>
+            <button type="button" class="btn" onclick="clearSteerWithWipe()">
+              <i data-lucide="eraser" width="16" height="16"></i> Wipe
+            </button>
+          </div>
+          <div class="quick-chips">
+            <button type="button" class="chip-btn" onclick="applySteerPreset(`Demand peer-reviewed or official audit figures`)">Demand audit figures</button>
+            <button type="button" class="chip-btn" onclick="applySteerPreset(`Address rural connectivity and inclusion gaps in India`)">Rural inclusion angle</button>
+            <button type="button" class="chip-btn" onclick="applySteerPreset(`Rebut the previous claim directly with constraints`)">Force direct rebuttal</button>
+            <button type="button" class="chip-btn" onclick="applySteerPreset(`Examine constitutional privacy safeguards`)">Privacy safeguards</button>
+          </div>
+          <div id="steer-feedback" class="status-toast" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Live Multi-Agent Inspector Drawer -->
+      <aside id="inspector-drawer" class="inspector-drawer" aria-label="Live Multi-Agent Inspector">
+        <div class="inspector-head">
+          <div>
+            <div class="coord-label">Live Multi-Agent Inspector</div>
+            <strong id="inspector-summary">FSM: DELIBERATING · Queue: 6</strong>
+          </div>
+          <button type="button" class="btn btn-sm" onclick="toggleInspector()" aria-label="Close Inspector">
+            <i data-lucide="x" width="15" height="15"></i>
+          </button>
+        </div>
+
+        <div class="inspector-tabs" role="tablist">
+          <button type="button" class="tab-btn is-active" data-tab="state" onclick="switchInspectorTab('state')">Agent State</button>
+          <button type="button" class="tab-btn" data-tab="prompts" onclick="switchInspectorTab('prompts')">Prompts</button>
+          <button type="button" class="tab-btn" data-tab="json" onclick="switchInspectorTab('json')">JSON</button>
+          <button type="button" class="tab-btn" data-tab="queue" onclick="switchInspectorTab('queue')">Queues</button>
+        </div>
+
+        <div id="inspector-body" class="inspector-body"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       FULL-SCREEN 4TH-LEVEL RESOURCE CITATION VIEW (VIEWPORT OVERLAY BACKDROP)
+       ========================================================================= -->
+  <section id="citation-backdrop" class="citation-backdrop" role="dialog" aria-modal="true" aria-label="Level 4 Full-Screen Resource Citation View">
+    <div class="citation-browser-bar">
+      <div class="citation-url-pill">
+        <i data-lucide="globe" width="14" height="14"></i>
+        <span id="citation-url-display">en.wikipedia.org/wiki/Digital_Public_Infrastructure</span>
+      </div>
+
+      <div class="citation-type-switcher" aria-label="Preview cited resource format">
+        <button type="button" class="btn btn-sm" data-rtype="news" onclick="switchCitationFormat('news')">News Article</button>
+        <button type="button" class="btn btn-sm" data-rtype="wiki" onclick="switchCitationFormat('wiki')">Wikipedia</button>
+        <button type="button" class="btn btn-sm" data-rtype="web" onclick="switchCitationFormat('web')">Web Brief</button>
+        <button type="button" class="btn btn-sm" data-rtype="video" onclick="switchCitationFormat('video')">Video Link</button>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeLevel4Citation()">
+        <i data-lucide="minimize-2" width="14" height="14"></i> Return to Courtroom (Esc)
+      </button>
+    </div>
+
+    <div class="citation-media-scroll">
+      <div id="citation-media-shell" class="citation-media-shell"></div>
+    </div>
+
+    <!-- Mascot's 4th-Level Pointing Sprite IN FRONT Looking Up at Live Media -->
+    <div class="tier4-foreground-dock">
+      <div id="tier4-sprite-holder" class="tier4-sprite-holder"></div>
+      <div id="tier4-callout-card" class="tier4-callout-card speech-box theme-kuro">
+        <div class="speech-header">
+          <strong id="tier4-speaker-title">Kuro · Level 4 Evidence Citation (Pose 7)</strong>
+          <span class="coord-label" id="tier4-media-badge">LIVE MEDIA BACKDROP</span>
+        </div>
+        <p id="tier4-callout-text" class="speech-text"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Boot Dark Loading Court Splash Modal -->
+  <div id="boot-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="ArgueAI Courtroom Boot Screen">
+    <div class="boot-card">
+      <span class="coord-label">Dark Loading Court · Asset Engine Ready</span>
+      <h2 style="font-family:var(--font-headline);font-size:2rem;margin:var(--space-sm) 0;">Argue<em>AI</em> Visual Novel Debate Engine</h2>
+      <p style="color:var(--on-surface-variant);max-width:52ch;margin:0 auto;">
+        Six autonomous pixel-art debaters across Team Blue (FOR) and Team Red (AGAINST), featuring full-screen Tier 4 live resource citations, physics-driven gavel interjections, and live Multi-Agent JSON inspection.
+      </p>
+      <div class="boot-badges">
+        <span class="engine-badge"><i data-lucide="sparkles" width="14" height="14"></i> Made with help of Gemini Notebook</span>
+        <span class="engine-badge"><i data-lucide="cpu" width="14" height="14"></i> Groq Inference Spec</span>
+        <span class="engine-badge"><i data-lucide="network" width="14" height="14"></i> OpenRouter Contract</span>
+      </div>
+      <div style="display:flex;justify-content:center;gap:var(--space-md);flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" onclick="enterCourtroomFromBoot()">
+          <i data-lucide="lamp-ceiling" width="16" height="16"></i> Enter Warm Courtroom (3-Flicker Boot)
+        </button>
+        <button type="button" class="btn" onclick="skipBootToCourt()">
+          Skip Boot Animation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Antique Court Docket Modal -->
+  <div id="docket-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Antique Court Docket">
+    <div class="docket-parchment">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-md);">
+        <div>
+          <div class="docket-sub">Phase 1 · Antique Parchment Court Docket</div>
+          <h2>File Debate Motion</h2>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('docket-modal')">Close</button>
+      </div>
+
+      <label for="docket-topic-input" class="input-label" style="color:var(--parchment-ink);">Case Topic Title</label>
+      <input type="text" id="docket-topic-input" class="docket-input" value="Should India mandate open-weight AI models for Digital Public Infrastructure?">
+
+      <div class="docket-presets">
+        <button type="button" class="preset-card" onclick="selectDocketPreset(`Should India mandate open-weight AI models for Digital Public Infrastructure?`)">
+          <strong>Digital Public Infrastructure</strong><br>Open-weight AI vs proprietary cloud stacks
+        </button>
+        <button type="button" class="preset-card" onclick="selectDocketPreset(`Should Aadhaar-linked biometric verification be mandatory for all digital public services?`)">
+          <strong>Biometric Verification</strong><br>Inclusion &amp; welfare efficiency vs privacy risk
+        </button>
+        <button type="button" class="preset-card" onclick="selectDocketPreset(`Should remote-first engineering replace Bengaluru and Hyderabad office campuses?`)">
+          <strong>Remote-First Tech Policy</strong><br>Distributed talent vs urban campus innovation
+        </button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--space-md);">
+        <span style="font-size:0.85rem;color:var(--parchment-muted);">Stamping resets interrupt streak and convenes Team Blue vs Team Red.</span>
+        <button type="button" class="wax-seal-btn" onclick="conveneDocketCase()">
+          <i data-lucide="stamp" width="16" height="16"></i> Stamp Wax Seal &amp; Convene
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transcript History Modal (Selection Hand Cursor) -->
+  <div id="transcript-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Transcript History">
+    <div class="nocturne-modal stage-cursor-select">
+      <div class="modal-head">
+        <div>
+          <span class="coord-label">Selection Hand Cursor Active</span>
+          <h2 style="margin:0;font-family:var(--font-headline);">Courtroom Transcript History</h2>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('transcript-modal')">Close</button>
+      </div>
+      <p style="color:var(--on-surface-variant);margin-top:0;">Click any recorded claim below to quote it directly into the Judge's Quill Steer box.</p>
+      <div id="transcript-list"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Engine Settings">
+    <div class="nocturne-modal">
+      <div class="modal-head">
+        <div>
+          <span class="coord-label">Audio, Locale &amp; Easter Egg Controls</span>
+          <h2 style="margin:0;font-family:var(--font-headline);">ArgueAI Courtroom Settings</h2>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('settings-modal')">Close</button>
+      </div>
+
+      <div style="display:grid;gap:var(--space-md);">
+        <div>
+          <label for="setting-volume" class="input-label">Web Audio Master Volume (<span id="volume-readout">70%</span>)</label>
+          <input type="range" id="setting-volume" min="0" max="100" value="70" oninput="updateVolume(this.value)" style="width:100%;">
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:var(--space-md);">
+          <button type="button" id="btn-toggle-audio" class="btn" onclick="toggleMuteAudio()">Sound Effects: Enabled</button>
+          <button type="button" id="btn-toggle-offline" class="btn" onclick="toggleOfflineSim()">Simulate Offline / Rate Limit (Wakes Wise Owl)</button>
+        </div>
+        <div style="border-top:var(--hairline);padding-top:var(--space-md);display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--space-sm);">
+          <button type="button" class="btn" onclick="exportTranscript()">
+            <i data-lucide="download" width="15" height="15"></i> Export Transcript (.txt)
+          </button>
+          <button type="button" class="btn btn-danger" onclick="resetAppSession(this)">
+            <i data-lucide="rotate-ccw" width="15" height="15"></i> Reset Session
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       1. MASCOT ROSTER & PIXEL ART SPRITE MATRICES (4 DEPTH TIERS)
+       ========================================================================= */
+    const PIXEL_PALETTE = {
+      '.': 'transparent',
+      'k': 'var(--px-ink)',
+      'w': 'var(--px-white)',
+      'S': 'var(--px-shock-bg)',
+      'p': 'var(--px-blush)',
+      'b': 'var(--px-brass)',
+
+      /* Kuro */
+      '1': 'var(--px-kuro-fur)',
+      '2': 'var(--px-kuro-dark)',
+      'y': 'var(--px-kuro-glasses)',
+      'c': 'var(--px-kuro-scarf)',
+      'e': 'var(--px-kuro-eye)',
+
+      /* Bunny */
+      'r': 'var(--px-bunny-fur)',
+      'R': 'var(--px-bunny-shade)',
+      'i': 'var(--px-bunny-ear)',
+      's': 'var(--px-bunny-berry)',
+      'g': 'var(--px-bunny-leaf)',
+      'n': 'var(--px-bunny-pad)',
+
+      /* Ignis */
+      'd': 'var(--px-ignis-navy)',
+      'D': 'var(--px-ignis-shade)',
+      'u': 'var(--px-ignis-belly)',
+      'o': 'var(--px-ignis-gold)',
+      'f': 'var(--px-ignis-ember)',
+      'l': 'var(--px-ignis-scroll)',
+
+      /* Bubbles */
+      'a': 'var(--px-bubbles-fish)',
+      'A': 'var(--px-bubbles-fin)',
+      'q': 'var(--px-bubbles-bowl)',
+      'v': 'var(--px-bubbles-water)',
+      't': 'var(--px-bubbles-tie)',
+
+      /* Master Shell */
+      'h': 'var(--px-shell-skin)',
+      'H': 'var(--px-shell-shade)',
+      'm': 'var(--px-shell-oak)',
+      'M': 'var(--px-shell-carve)',
+      'T': 'var(--px-shell-tea)',
+      'G': 'var(--px-shell-rim)',
+
+      /* Coo */
+      'z': 'var(--px-coo-slate)',
+      'Z': 'var(--px-coo-wing)',
+      'V': 'var(--px-coo-visor)',
+      'B': 'var(--px-coo-board)',
+      'K': 'var(--px-coo-beak)',
+
+      /* Owl */
+      'O': 'var(--px-owl-1)',
+      'P': 'var(--px-owl-2)',
+      'Y': 'var(--px-owl-eye)'
+    };
+
+    /* Base 16x16 pixel grids per mascot + pose modifications */
+    const MASCOT_GRIDS = {
+      kuro: {
+        base: [
+          '..kk........kk..',
+          '.k11k......k11k.',
+          '.k121kkkkkk121k.',
+          '.k111111111111k.',
+          '.k1yyyy11yyyy1k.',
+          '.k1yeyy11yeyy1k.',
+          '.k1yyyy11yyyy1k.',
+          '.k11111pp11111k.',
+          '..k11cccccc11k..',
+          '..k11cc11cc11k..',
+          '.k111111111111k.',
+          '.k121111111121k.',
+          '.k111111111111k.',
+          '..kk111kk111kk..',
+          '..k111k..k111k..',
+          '..kkkk....kkkk..'
+        ],
+        shocked: [
+          '................',
+          'kk............kk',
+          'k11kkkkkkkkkk11k',
+          'k11111111111111k',
+          'k1SSSSk11kSSSS1k',
+          'k1SkSSk11kSkSS1k',
+          'k1SSSSk11kSSSS1k',
+          'k11111pppp11111k',
+          '.k11cccccccc11k.',
+          '.k11cc1111cc11k.',
+          '.k111111111111k.',
+          '.k121111111121k.',
+          '.k111111111111k.',
+          '..kk111kk111kk..',
+          '..k111k..k111k..',
+          '..kkkk....kkkk..'
+        ],
+        pointing: [
+          '............kk..',
+          '..kk.......kcck.',
+          '.k11k..kk..k11k.',
+          '.k121kk11kk121k.',
+          '.k1yyyy11yyyy1k.',
+          '.k1yeyy11yeyy1k.',
+          '.k1yyyy11yyyy1k.',
+          '.k11111pp11111k.',
+          '..k11cccccc11k..',
+          '..k11cc11cc11k..',
+          '.k111111111111k.',
+          '.k121111111121k.',
+          '.k111111111111k.',
+          '..kk111kk111kk..',
+          '..k111k..k111k..',
+          '..kkkk....kkkk..'
+        ]
+      },
+      bunny: {
+        base: [
+          '..kk......kk....',
+          '.krik....kirk...',
+          '.krik....kirsk..',
+          '.krik....kirgk..',
+          '.krrrkkkkrrrk...',
+          '.krrrrrrrrrrk...',
+          '.krrkkrrkkrrk...',
+          '.krrpprrpprrk...',
+          '..krrrrrrrrk....',
+          '..krrrnnnrrk....',
+          '.krrrnnnnnrRk...',
+          '.krrrnnnnnrRk...',
+          '.krrrrrrrrrrk...',
+          '..kkrrrkrrkk....',
+          '..krrrk.krrrk...',
+          '..kkkk...kkkk...'
+        ],
+        shocked: [
+          '................',
+          'kkk........kkk..',
+          'krik......kirk..',
+          '.krrrrrrrrrrk...',
+          '.krrrrrrrrrrk...',
+          '.kSSSkrrkSSSk...',
+          '.kSkSkrrkSkSk...',
+          '.kSSSkrrkSSSk...',
+          '.krrpprrpprrk...',
+          '..krrrrrrrrk....',
+          '..krrrnnnrrk....',
+          '.krrrnnnnnrRk...',
+          '.krrrrrrrrrrk...',
+          '..kkrrrkrrkk....',
+          '..krrrk.krrrk...',
+          '..kkkk...kkkk...'
+        ],
+        pointing: [
+          '............kk..',
+          '..kk..kk....ksk.',
+          '.krik.kirk..ksk.',
+          '.krik.kirsk.krk.',
+          '.krrrkkkkrrrk...',
+          '.krrrrrrrrrrk...',
+          '.krrkkrrkkrrk...',
+          '.krrpprrpprrk...',
+          '..krrrrrrrrk....',
+          '..krrrnnnrrk....',
+          '.krrrnnnnnrRk...',
+          '.krrrnnnnnrRk...',
+          '.krrrrrrrrrrk...',
+          '..kkrrrkrrkk....',
+          '..krrrk.krrrk...',
+          '..kkkk...kkkk...'
+        ]
+      },
+      ignis: {
+        base: [
+          '.kk........kk...',
+          '.kdk......kdk...',
+          '.kddkkkkkkddk...',
+          '.kddddddddddk...',
+          '.kddoodddoodk...',
+          '.kddokdddkodk...',
+          '.kddddddddddk...',
+          '..kddfffdddk....',
+          '.kDddduuudddDk..',
+          '.kDddduuudddDk..',
+          '.kDdllllldddDk..',
+          '.kDdllllldddDk..',
+          '..kddduuudddk...',
+          '..kkdddkdddkk...',
+          '..kdddk.kdddk...',
+          '..kkkk...kkkk...'
+        ],
+        shocked: [
+          '.kk........kk...',
+          '.kdk......kdk...',
+          '.kddkkkkkkddk...',
+          '.kddddddddddk...',
+          '.kSSSSdddSSSSk..',
+          '.kSkSSdddSSkSk..',
+          '.kSSSSdddSSSSk..',
+          'ffkdddddddddkff.',
+          '.kDddduuudddDk..',
+          '.kDddduuudddDk..',
+          '.kDdllllldddDk..',
+          '.kDddduuudddDk..',
+          '..kddduuudddk...',
+          '..kkdddkdddkk...',
+          '..kdddk.kdddk...',
+          '..kkkk...kkkk...'
+        ],
+        pointing: [
+          '............kk..',
+          '.kk...kk....klk.',
+          '.kdk..kdk...klk.',
+          '.kddkkddk...klk.',
+          '.kddddddddddk...',
+          '.kddoodddoodk...',
+          '.kddokdddkodk...',
+          '..kddddddddk....',
+          '.kDddduuudddDk..',
+          '.kDddduuudddDk..',
+          '.kDddduuudddDk..',
+          '.kDddduuudddDk..',
+          '..kddduuudddk...',
+          '..kkdddkdddkk...',
+          '..kdddk.kdddk...',
+          '..kkkk...kkkk...'
+        ]
+      },
+      bubbles: {
+        base: [
+          '...kkkkkkkkkk...',
+          '..kqqqqqqqqqqk..',
+          '.kqvvvvvvvvvvqk.',
+          '.kqvvvaaaavvvqk.',
+          '.kqvvaAAAAavvqk.',
+          '.kqvvaakaaavvqk.',
+          '.kqvvvaaaavvvqk.',
+          '.kqvvvttttvvvqk.',
+          '.kqvvvtvvtvvvqk.',
+          '.kqvvaAAAAavvqk.',
+          '.kqvvvvvvvvvvqk.',
+          '.kqqqqqqqqqqqqk.',
+          '..kkkkkkkkkkkk..',
+          '...kqqqqqqqqk...',
+          '...kkkkkkkkkk...',
+          '................'
+        ],
+        shocked: [
+          '...kkkkkkkkkk...',
+          '..kqqqqqqqqqqk..',
+          '.kqvvvaaaavvvqk.',
+          '.kqvvSSSSSSvvqk.',
+          '.kqvvSkSSkSvvqk.',
+          '.kqvvSSSSSSvvqk.',
+          '.kqvvaAAAAavvqk.',
+          '.kqvvvttttvvvqk.',
+          '.kqvvvaaaavvvqk.',
+          '.kqvvvAAAAvvvqk.',
+          '.kqvvvvvvvvvvqk.',
+          '.kqqqqqqqqqqqqk.',
+          '..kkkkkkkkkkkk..',
+          '...kqqqqqqqqk...',
+          '...kkkkkkkkkk...',
+          '................'
+        ],
+        pointing: [
+          '...........kAk..',
+          '...kkkkkkkkAAk..',
+          '..kqqqqqqqqAAk..',
+          '.kqvvvvvvvvvvqk.',
+          '.kqvvvaaaavvvqk.',
+          '.kqvvaAAAAavvqk.',
+          '.kqvvaakaaavvqk.',
+          '.kqvvvttttvvvqk.',
+          '.kqvvvtvvtvvvqk.',
+          '.kqvvvvvvvvvvqk.',
+          '.kqqqqqqqqqqqqk.',
+          '..kkkkkkkkkkkk..',
+          '...kqqqqqqqqk...',
+          '...kkkkkkkkkk...',
+          '................',
+          '................'
+        ]
+      },
+      shell: {
+        base: [
+          '....kkkkkk......',
+          '...khhhhhhk.....',
+          '..khGGhhGGhk....',
+          '..khGkhhkGhk....',
+          '..khhhhhhhhk....',
+          '...khhhhhhk.....',
+          '..kmmmmmmmmk....',
+          '.kmMMmmmmMMmk...',
+          '.kmMMmmmmMMmk...',
+          '.kmmmmmmmmmmkTT.',
+          '.kmmmmmmmmmmkTk.',
+          '..kmmmmmmmmkTTk.',
+          '..kkhhhhhhkk....',
+          '..khhhk.khhhk...',
+          '..kkkk...kkkk...',
+          '................'
+        ],
+        shocked: [
+          '................',
+          '...kkkkkkkk.....',
+          '..kSSSSSSSSk....',
+          '..kSkSSSSkSk....',
+          '..kSSSSSSSSk....',
+          '..kmmmmmmmmk....',
+          '.kmMMmmmmMMmk...',
+          '.kmMMmmmmMMmk...',
+          '.kmmmmmmmmmmk...',
+          '.kmmmmmmmmmmk...',
+          '..kmmmmmmmmk....',
+          '..kkhhhhhhkk....',
+          '..khhhk.khhhk...',
+          '..kkkk...kkkk...',
+          '................',
+          '................'
+        ],
+        pointing: [
+          '............kTT.',
+          '....kkkkkk..kTk.',
+          '...khhhhhhk.kTk.',
+          '..khGGhhGGhk....',
+          '..khGkhhkGhk....',
+          '..khhhhhhhhk....',
+          '...khhhhhhk.....',
+          '..kmmmmmmmmk....',
+          '.kmMMmmmmMMmk...',
+          '.kmMMmmmmMMmk...',
+          '.kmmmmmmmmmmk...',
+          '..kmmmmmmmmk....',
+          '..kkhhhhhhkk....',
+          '..khhhk.khhhk...',
+          '..kkkk...kkkk...',
+          '................'
+        ]
+      },
+      coo: {
+        base: [
+          '....kkkkkk......',
+          '...kzzzzzzk.....',
+          '..kzVVVVVVzk....',
+          '..kzzzkzzzk.....',
+          '..kzzzzKKzk.....',
+          '...kzzzzzzk.....',
+          '..kzzZZZZzzk....',
+          '.kzzZZZZZZzzk...',
+          '.kzzZZZZZZBBk...',
+          '.kzzzzzzzzBBk...',
+          '.kzzzzzzzzBBk...',
+          '..kzzzzzzzzk....',
+          '..kkzzzkzzkk....',
+          '..kKKk..kKKk....',
+          '..kkk....kkk....',
+          '................'
+        ],
+        shocked: [
+          '....kkkkkk......',
+          '...kSSSSSSk.....',
+          '..kSSkSSkSSk....',
+          '..kSSSSSSSSk....',
+          '..kzzzzKKzk.....',
+          '...kzzzzzzk.....',
+          '..kzzZZZZzzk....',
+          '.kzzZZZZZZzzk...',
+          '.kzzZZZZZZzzk...',
+          '.kzzzzzzzzzzk...',
+          '..kzzzzzzzzk....',
+          '..kkzzzkzzkk....',
+          '..kKKk..kKKk....',
+          '..kkk....kkk....',
+          '................',
+          '................'
+        ],
+        pointing: [
+          '............kk..',
+          '....kkkkkk..kVk.',
+          '...kzzzzzzk.kVk.',
+          '..kzVVVVVVzkzzk.',
+          '..kzzzzKKzk.....',
+          '...kzzzzzzk.....',
+          '..kzzZZZZzzk....',
+          '.kzzZZZZZZBBk...',
+          '.kzzzzzzzzBBk...',
+          '.kzzzzzzzzBBk...',
+          '..kzzzzzzzzk....',
+          '..kkzzzkzzkk....',
+          '..kKKk..kKKk....',
+          '..kkk....kkk....',
+          '................',
+          '................'
+        ]
+      },
+      owl: {
+        dormant: [
+          '..kk......kk....',
+          '.kOOk....kOOk...',
+          '.kOOkkkkkkOOk...',
+          '.kOOPPPPPPOOk...',
+          '.kOPkkPPkkPOk...',
+          '.kOOPPPPPPOOk...',
+          '.kOOOOPPOOOOk...',
+          '..kOOPPPPOOk....',
+          '..kOOPPPPOOk....',
+          '..kkOOOOOOkk....',
+          '...kOkkkkOk.....',
+          '................',
+          '................',
+          '................',
+          '................',
+          '................'
+        ],
+        awake: [
+          '..kk......kk....',
+          '.kOOk....kOOk...',
+          '.kOOkkkkkkOOk...',
+          '.kOOPPPPPPOOk...',
+          '.kOPYYkPYYkOk...',
+          '.kOPkkPPkkPOk...',
+          '.kOOOOPPOOOOk...',
+          '..kOOPPPPOOk....',
+          '..kOOPPPPOOk....',
+          '..kkOOOOOOkk....',
+          '...kOkkkkOk.....',
+          '................',
+          '................',
+          '................',
+          '................',
+          '................'
+        ]
+      }
+    };
+
+    const MASCOTS = [
+      {
+        id: 'bunny',
+        name: 'Bunny',
+        species: 'Pink Rabbit',
+        team: 'FOR',
+        teamName: 'Team Blue',
+        style: 'Emotionally Positive · Warm Empathy',
+        themeClass: 'theme-bunny',
+        blipHz: [720, 880],
+        blipWave: 'triangle',
+        blipLabel: 'High cheerful chirp (pyo-pyo)',
+        decorType: 'stars',
+        systemPrompt: `You are Bunny (Team Blue FOR). Argument Style: Emotionally Positive (Warm Empathy). Prioritise human dignity, everyday accessibility for Indian citizens, and hopeful social impact. Never fabricate citations; cite concrete social indicators.`
+      },
+      {
+        id: 'kuro',
+        name: 'Kuro',
+        species: 'Black Cat',
+        team: 'AGAINST',
+        teamName: 'Team Red',
+        style: 'Rationally Negative · Flaw Finder',
+        themeClass: 'theme-kuro',
+        blipHz: [220, 190],
+        blipWave: 'sawtooth',
+        blipLabel: 'Low-mid purr blips',
+        decorType: 'none',
+        systemPrompt: `You are Kuro (Team Red AGAINST). Argument Style: Rationally Negative (Flaw Finder). Expose failure modes, security bottlenecks, hidden operational costs, and governance gaps using crisp deductive reasoning.`
+      },
+      {
+        id: 'ignis',
+        name: 'Ignis',
+        species: 'Dragon',
+        team: 'FOR',
+        teamName: 'Team Blue',
+        style: 'Rationally Positive · Visionary Builder',
+        themeClass: 'theme-ignis',
+        blipHz: [140, 110],
+        blipWave: 'square',
+        blipLabel: 'Low resonant synth growl',
+        decorType: 'embers',
+        systemPrompt: `You are Ignis (Team Blue FOR). Argument Style: Rationally Positive (Visionary Builder). Argue from architectural scalability, sovereign compute economics, and long-term engineering blueprints.`
+      },
+      {
+        id: 'bubbles',
+        name: 'Bubbles',
+        species: 'Goldfish',
+        team: 'AGAINST',
+        teamName: 'Team Red',
+        style: 'Emotionally Negative · Anxious Hot-Takes',
+        themeClass: 'theme-bubbles',
+        blipHz: [540, 760],
+        blipWave: 'sine',
+        blipLabel: 'Rapid bubbly synth blips (bloop-bloop)',
+        decorType: 'bubbles',
+        systemPrompt: `You are Bubbles (Team Red AGAINST). Argument Style: Emotionally Negative (Anxious Hot-Takes). Surface urgent public anxieties, edge-case panic scenarios, and unintended backlash with reactive urgency.`
+      },
+      {
+        id: 'shell',
+        name: 'Master Shell',
+        species: 'Tortoise',
+        team: 'FOR',
+        teamName: 'Team Blue',
+        style: 'Neutrally Positive · Calm Wisdom',
+        themeClass: 'theme-shell',
+        blipHz: [165, 145],
+        blipWave: 'triangle',
+        blipLabel: 'Slow low wooden thumps',
+        decorType: 'runes',
+        systemPrompt: `You are Master Shell (Team Blue FOR). Argument Style: Neutrally Positive (Calm Wisdom). Draw upon historical precedent, phased institutional rollout, and measured consensus-building.`
+      },
+      {
+        id: 'coo',
+        name: 'Coo',
+        species: 'Pigeon',
+        team: 'AGAINST',
+        teamName: 'Team Red',
+        style: 'Neutrally Negative · Pragmatic Auditor',
+        themeClass: 'theme-coo',
+        blipHz: [330, 310],
+        blipWave: 'sine',
+        blipLabel: 'Flat deadpan dual coo blips',
+        decorType: 'stamp',
+        systemPrompt: `You are Coo (Team Red AGAINST). Argument Style: Neutrally Negative (Pragmatic Auditor). Audit fiscal constraints, compliance overhead, SLA liabilities, and implementation bottlenecks without hyperbole.`
+      }
+    ];
+
+    /* Rich Multi-Turn Script + Level 4 Live Resource Citations */
+    const DEBATE_TURNS = [
+      {
+        agentId: 'bunny',
+        claim: `Open-weight AI embedded in Digital Public Infrastructure empowers regional clinics, panchayat kiosks, and local-language educators across India without locking public services behind costly foreign API tolls.`,
+        rerollClaim: `Think of a district health worker in Nagpur using an offline-ready Bhashini voice triage tool: open weights turn digital sovereignty into warm, everyday access for millions.`,
+        citation: {
+          type: 'news',
+          title: `India’s DPI Playbook Expands Into Sovereign Open-Weight AI Stacks`,
+          source: `The National Digital Chronicle · Bengaluru Bureau`,
+          url: `nationalchronicle.in/tech/india-dpi-open-weight-ai-2026`,
+          date: `14 November 2026`,
+          excerpt: `Pilot deployments across 140 district e-governance centres cut per-query translation costs by 74% after migrating from metered proprietary APIs to locally fine-tuned open-weight models.`,
+          bodyA: `Policy architects reviewing India’s Digital Public Infrastructure (DPI) framework report that open-weight language models running on domestic state clouds eliminate unpredictable per-token licensing spikes for municipal services.`,
+          bodyB: `Field evaluations conducted across Maharashtra and Karnataka highlighted stronger offline fallback resilience during monsoon network outages when compact 8B-parameter models ran directly on district edge nodes.`
+        }
+      },
+      {
+        agentId: 'kuro',
+        claim: `Charming optimism, Bunny—except open weights also expose model internals to prompt-injection mapping and automated fraud generation. Who patches a compromised public weight checkpoint across 28 state servers overnight?`,
+        rerollClaim: `Let us strip away the sentiment: mandating open weights without continuous red-team liability transfers zero-day security risk straight onto state IT departments.`,
+        citation: {
+          type: 'wiki',
+          title: `Open-weight model governance`,
+          source: `Encyclopaedia of Applied Computing`,
+          url: `en.wikipedia.org/wiki/Open-weight_model_governance`,
+          date: `Updated December 2026`,
+          excerpt: `Once model weights are publicly distributed, safety fine-tuning can be stripped via low-rank adaptation in under four GPU-hours, creating irreversible proliferation risks for critical civic endpoints.`,
+          infobox: [
+            ['Domain', 'AI Safety & Public Infrastructure'],
+            ['Primary Risk', 'Irreversible weight proliferation'],
+            ['Audit Standard', 'CERT-In / ISO-IEC 42001'],
+            ['Patch Latency', 'Decentralised (High variance)']
+          ]
+        }
+      },
+      {
+        agentId: 'ignis',
+        claim: `Security is an engineering blueprint problem, Kuro, not an excuse for vendor lock-in! A modular open-weight core with cryptographic attestation lets Indian startups build auditable civic layers at one-fifth the capex.`,
+        rerollClaim: `Look at the compute ledger: sovereign open-weight rails decouple national infrastructure from single-vendor pricing shocks while enabling deterministic security audits.`,
+        citation: {
+          type: 'web',
+          title: `National Sovereign Compute & Open-Weight Architecture Brief v3.1`,
+          source: `Centre for Public Systems Engineering`,
+          url: `cpse-india.org/briefs/open-weight-dpi-blueprint-2026`,
+          date: `October 2026`,
+          excerpt: `Standardised open-weight inference containers reduce five-year total cost of ownership by ₹410 crore across state portals compared with closed SaaS per-seat licensing.`,
+          metrics: [
+            { label: '5-Yr Capex Saving', value: '₹410 Cr' },
+            { label: 'Audit Transparency', value: '100% Weight Hash' },
+            { label: 'Vendor Lock-in', value: 'Zero' }
+          ]
+        }
+      },
+      {
+        agentId: 'bubbles',
+        claim: `Huuh?! Wait—what if a hallucinated civic chatbot misreads a pension eligibility rule at scale?! When everyone shares the exact same open-weight base, one subtle bias bug breaks every state portal simultaneously!`,
+        rerollClaim: `Panic check! If one unverified checkpoint poisons citizen grievance routing across ten states at once, who takes the blame when citizens get locked out of rations?!`,
+        citation: {
+          type: 'video',
+          title: `Parliamentary Tech Panel Hearing: Correlated Failures in Shared Civic AI`,
+          source: `CivicStream Broadcast Archive`,
+          url: `civicstream.in/watch/panel-shared-ai-failure-modes`,
+          date: `02 December 2026`,
+          duration: `04:18`,
+          excerpt: `Timestamp 02:14 — Witness demonstrates how a single uncalibrated quantisation patch caused correlated eligibility misclassification across three municipal testbeds.`,
+          captions: [
+            { t: '00:45', line: 'Chair opens questioning on monoculture risk in shared open weights.' },
+            { t: '02:14', line: 'Live demo: 4-bit quantisation drift triggers false rejections on rural records.' },
+            { t: '03:38', line: 'Panel recommends mandatory shadow-sandbox testing before rollout.' }
+          ]
+        }
+      },
+      {
+        agentId: 'shell',
+        claim: `Steady now, Bubbles. Just as open-source Linux became the bedrock of banking and rail reservations through patient peer review, phased sandboxing turns open-weight visibility into collective resilience.`,
+        rerollClaim: `History teaches us that closed black boxes hide flaws until crisis hits; transparent public codebases invite steady, disciplined verification over decades.`,
+        citation: {
+          type: 'wiki',
+          title: `Open-source software in public administration`,
+          source: `Encyclopaedia of Applied Computing`,
+          url: `en.wikipedia.org/wiki/Open-source_public_administration`,
+          date: `Updated November 2026`,
+          excerpt: `Longitudinal audits of public-sector Linux and PostgreSQL migrations show 38% faster vulnerability disclosure when multi-institutional maintainers inspect shared repositories.`,
+          infobox: [
+            ['Precedent', 'UPI / Aadhaar / BOSS Linux'],
+            ['Review Model', 'Multi-institution peer audit'],
+            ['Lock-in Risk', 'Low (Open Standards)'],
+            ['Transition Pace', 'Phased 36-month sandboxes']
+          ]
+        }
+      },
+      {
+        agentId: 'coo',
+        claim: `Audit note: mandating open weights does not magically eliminate GPU cluster depreciation, power tariffs, or MLOps staffing shortages in tier-3 municipalities. Operational SLAs still cost real rupees.`,
+        rerollClaim: `Clipboard check: 62% of district NIC cells lack dedicated GPU inference engineers. An open-weight mandate without funded MLOps headcount is an unfunded compliance burden.`,
+        citation: {
+          type: 'web',
+          title: `District MLOps Readiness & Infrastructure Cost Audit 2026`,
+          source: `Public Finance & Systems Oversight Group`,
+          url: `pfsog.in/audits/district-mlops-readiness-2026`,
+          date: `29 November 2026`,
+          excerpt: `While software licensing drops to zero under open-weight mandates, recurring GPU hosting, cooling, and 24x7 monitoring represent 68% of total lifecycle expenditure.`,
+          metrics: [
+            { label: 'Hosting & MLOps Share', value: '68% TCO' },
+            { label: 'Trained District Staff', value: '38% Ready' },
+            { label: 'SLA Target Uptime', value: '99.95%' }
+          ]
+        }
+      }
+    ];
+
+    /* =========================================================================
+       2. APPLICATION STATE & PERSISTENCE (notebookAppApi)
+       ========================================================================= */
+    const APP_STATE = {
+      caseTopic: 'Should India mandate open-weight AI models for Digital Public Infrastructure?',
+      turnIndex: 0,
+      phase: 'DELIBERATING', // BOOT | DOCKET | VS_INTRO | DELIBERATING | INTERRUPTED_POSE_4 | CITATION_LEVEL_4 | FROZEN
+      poseTier3: 'pose1', // pose1 | pose4
+      isDarkCourt: false,
+      uTablesFlipped: false,
+      frozen: false,
+      interruptStreak: 0,
+      offlineSim: false,
+      owlAwake: false,
+      audioEnabled: true,
+      audioVolume: 0.7,
+      inspectorOpen: true,
+      inspectorTab: 'state',
+      activeCitationType: 'news',
+      videoPlaying: false,
+      videoProgress: 34,
+      steerDirective: '',
+      rerolledThisTurn: false,
+      transcript: [],
+      messageQueue: []
+    };
+
+    let typewriterTimer = null;
+    let videoInterval = null;
+    let audioCtx = null;
+
+    /* =========================================================================
+       3. WEB AUDIO SYNTHESIS ENGINE (Blips, Gavel Slam, Quill Scritch & Swish)
+       ========================================================================= */
+    function ensureAudioCtx() {
+      if (!APP_STATE.audioEnabled || APP_STATE.audioVolume <= 0) return null;
+      if (!audioCtx) {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtor) audioCtx = new AudioCtor();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(function() {});
+      }
+      return audioCtx;
+    }
+
+    function playMascotBlip(mascot) {
+      const ctx = ensureAudioCtx();
+      if (!ctx || !mascot) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const freq = mascot.blipHz[Math.floor(Math.random() * mascot.blipHz.length)];
+      osc.type = mascot.blipWave || 'square';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.12, now + 0.045);
+
+      const vol = 0.06 * APP_STATE.audioVolume;
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }
+
+    function playGavelSlamSfx() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      /* Low wooden thump */
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+      gain.gain.setValueAtTime(0.45 * APP_STATE.audioVolume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+
+      /* Sharp wood crack noise burst */
+      const bufSize = Math.floor(ctx.sampleRate * 0.08);
+      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 950;
+      const nGain = ctx.createGain();
+      nGain.gain.value = 0.35 * APP_STATE.audioVolume;
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now);
+    }
+
+    function playQuillScritch() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const bufSize = Math.floor(ctx.sampleRate * 0.035);
+      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2600;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.08 * APP_STATE.audioVolume;
+      src.connect(hp);
+      hp.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+    }
+
+    function playQuillSwish() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const bufSize = Math.floor(ctx.sampleRate * 0.11);
+      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufSize) * Math.PI);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1400, now);
+      bp.frequency.exponentialRampToValueAtTime(520, now + 0.1);
+      const gain = ctx.createGain();
+      gain.gain.value = 0.14 * APP_STATE.audioVolume;
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+    }
+
+    /* =========================================================================
+       4. PIXEL ART SVG COMPILER (shape-rendering="crispEdges")
+       ========================================================================= */
+    function renderPixelSpriteSvg(gridRows, pixelWidth, pixelHeight, flipX) {
+      let rects = '';
+      for (let y = 0; y < gridRows.length; y++) {
+        const row = gridRows[y];
+        for (let x = 0; x < row.length; x++) {
+          const ch = row[x];
+          const fill = PIXEL_PALETTE[ch];
+          if (fill && fill !== 'transparent') {
+            rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`;
+          }
+        }
+      }
+      const transformStyle = flipX ? `style="transform:scaleX(-1)"` : '';
+      return `<svg width="${pixelWidth}" height="${pixelHeight}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" ${transformStyle}>${rects}</svg>`;
+    }
+
+    /* =========================================================================
+       5. STAGE RENDERING (Bench Tier 1, Tier 3 Bust, Speech Box, Owl, Inspector)
+       ========================================================================= */
+    function getCurrentTurn() {
+      return DEBATE_TURNS[APP_STATE.turnIndex % DEBATE_TURNS.length];
+    }
+
+    function getMascotById(id) {
+      return MASCOTS.find(function(m) { return m.id === id; }) || MASCOTS[0];
+    }
+
+    function pushQueueEvent(type, agentId, detail) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      APP_STATE.messageQueue.unshift({
+        id: `MSG-${Date.now().toString().slice(-4)}`,
+        time: `${hh}:${mm}:${ss}`,
+        type: type,
+        agentId: agentId,
+        detail: detail
+      });
+      if (APP_STATE.messageQueue.length > 24) {
+        APP_STATE.messageQueue.pop();
+      }
+    }
+
+    function renderBenchMiniSprites() {
+      const blueContainer = document.getElementById('bench-blue-sprites');
+      const redContainer = document.getElementById('bench-red-sprites');
+      if (!blueContainer || !redContainer) return;
+
+      const currentTurn = getCurrentTurn();
+      const isShockedAll = APP_STATE.poseTier3 === 'pose4';
+
+      function buildBenchMarkup(team) {
+        return MASCOTS.filter(function(m) { return m.team === team; }).map(function(m) {
+          const isCurrent = m.id === currentTurn.agentId;
+          let poseKey = 'base';
+          let stateLabel = 'Seated V1';
+          if (isShockedAll) {
+            poseKey = 'shocked';
+            stateLabel = 'Shocked';
+          } else if (isCurrent) {
+            poseKey = 'base';
+            stateLabel = 'Presenting V1';
+          }
+          const grid = MASCOT_GRIDS[m.id][poseKey];
+          const svg = renderPixelSpriteSvg(grid, 64, 64, team === 'AGAINST');
+          const cls = `mini-mascot-btn stage-cursor-point ${isCurrent ? 'is-presenting' : ''} ${APP_STATE.frozen && isCurrent ? 'is-frozen' : ''}`;
+          return `<button type="button" class="${cls}" onclick="selectMascotTurn('${m.id}')" title="Pointing Hand: Click to summon ${m.name} (${stateLabel})">
+            <span class="mini-name-tag">${m.name} · ${stateLabel}</span>
+            ${svg}
+          </button>`;
+        }).join('');
+      }
+
+      blueContainer.innerHTML = buildBenchMarkup('FOR');
+      redContainer.innerHTML = buildBenchMarkup('AGAINST');
+    }
+
+    function renderOwlPortrait() {
+      const slot = document.getElementById('owl-sprite-slot');
+      const box = document.getElementById('owl-portrait');
+      const caption = document.getElementById('owl-caption');
+      if (!slot || !box || !caption) return;
+
+      const awake = APP_STATE.interruptStreak >= 3 || APP_STATE.offlineSim || APP_STATE.owlAwake;
+      APP_STATE.owlAwake = awake;
+      const grid = awake ? MASCOT_GRIDS.owl.awake : MASCOT_GRIDS.owl.dormant;
+      slot.innerHTML = renderPixelSpriteSvg(grid, 42, 42, false);
+      box.classList.toggle('is-awake', awake);
+      caption.textContent = awake
+        ? `Wise Owl Awake! (${APP_STATE.offlineSim ? 'Offline Fallback' : '3+ Interrupts'})`
+        : `Wise Owl Portrait · Dormant (${APP_STATE.interruptStreak}/3)`;
+    }
+
+    function renderSpeechAndBust() {
+      const turn = getCurrentTurn();
+      const mascot = getMascotById(turn.agentId);
+
+      const bustSlot = document.getElementById('tier3-bust-slot');
+      const poseChip = document.getElementById('pose-chip');
+      const speechBox = document.getElementById('speech-box');
+      const speechDecor = document.getElementById('speech-decor');
+      const speakerName = document.getElementById('speaker-name');
+      const speakerBadge = document.getElementById('speaker-team-badge');
+      const speakerStyle = document.getElementById('speaker-style-tag');
+      const evidenceLabel = document.getElementById('floating-evidence-label');
+
+      if (!bustSlot || !poseChip || !speechBox || !speakerName || !speakerBadge || !speakerStyle) return;
+
+      const isShocked = APP_STATE.poseTier3 === 'pose4';
+      const grid = isShocked ? MASCOT_GRIDS[mascot.id].shocked : MASCOT_GRIDS[mascot.id].base;
+      bustSlot.innerHTML = renderPixelSpriteSvg(grid, 148, 148, mascot.team === 'AGAINST');
+
+      poseChip.textContent = isShocked ? `TIER 3 · POSE 4 (SHOCKED EYES!)` : `TIER 3 · POSE 1 (DEFAULT)`;
+      poseChip.classList.toggle('is-shocked', isShocked);
+
+      speechBox.className = `speech-box ${mascot.themeClass}`;
+      speakerName.textContent = `${mascot.name} (${mascot.species})`;
+      speakerBadge.textContent = `${mascot.teamName} · ${mascot.team}`;
+      speakerStyle.textContent = mascot.style;
+
+      if (speechDecor) {
+        if (mascot.decorType === 'embers') {
+          speechDecor.innerHTML = `<span class="decor-ember"></span><span class="decor-ember"></span><span class="decor-ember"></span>`;
+        } else if (mascot.decorType === 'bubbles') {
+          speechDecor.innerHTML = `<span class="decor-bubble"></span><span class="decor-bubble"></span><span class="decor-bubble"></span>`;
+        } else if (mascot.decorType === 'stars') {
+          speechDecor.innerHTML = `<span>★</span><span>✦</span><span>★</span>`;
+        } else if (mascot.decorType === 'runes') {
+          speechDecor.innerHTML = `<span>◈</span><span>❖</span>`;
+        } else if (mascot.decorType === 'stamp') {
+          speechDecor.innerHTML = `<span>[AUDIT OK]</span>`;
+        } else {
+          speechDecor.innerHTML = ``;
+        }
+      }
+
+      if (evidenceLabel) {
+        evidenceLabel.textContent = `Evidence Card (${turn.citation.type.toUpperCase()}): ${turn.citation.title} — Expand Tier 4`;
+      }
+
+      const activeText = APP_STATE.rerolledThisTurn ? turn.rerollClaim : turn.claim;
+      const steerPrefix = APP_STATE.steerDirective
+        ? `[Addressing Judge Steer: "${APP_STATE.steerDirective}"] `
+        : ``;
+      const shockedLine = isShocked
+        ? `GAAH!! Hold on—Your Honour! Let me recalibrate that point immediately!`
+        : `${steerPrefix}${activeText}`;
+
+      runTypewriter(shockedLine, mascot);
+      recordTranscriptEntry(mascot, shockedLine, turn.citation.url);
+    }
+
+    function runTypewriter(fullText, mascot) {
+      const target = document.getElementById('speech-text');
+      if (!target) return;
+      if (typewriterTimer) {
+        clearInterval(typewriterTimer);
+        typewriterTimer = null;
+      }
+
+      if (APP_STATE.frozen) {
+        target.textContent = `${fullText} [FROZEN BY JUDGE]`;
+        return;
+      }
+
+      let idx = 0;
+      target.textContent = '';
+      typewriterTimer = setInterval(function() {
+        if (APP_STATE.frozen) {
+          clearInterval(typewriterTimer);
+          typewriterTimer = null;
+          return;
+        }
+        idx += 2;
+        target.textContent = fullText.slice(0, idx);
+        if (idx % 6 === 0) {
+          playMascotBlip(mascot);
+        }
+        if (idx >= fullText.length) {
+          target.textContent = fullText;
+          clearInterval(typewriterTimer);
+          typewriterTimer = null;
+        }
+      }, 22);
+    }
+
+    function recordTranscriptEntry(mascot, text, url) {
+      const last = APP_STATE.transcript[0];
+      if (last && last.agentId === mascot.id && last.text === text) return;
+      APP_STATE.transcript.unshift({
+        agentId: mascot.id,
+        name: mascot.name,
+        team: mascot.team,
+        text: text,
+        citationUrl: url,
+        pose: APP_STATE.poseTier3
+      });
+      if (APP_STATE.transcript.length > 30) APP_STATE.transcript.pop();
+    }
+
+    function renderStageHeaderBadges() {
+      const phaseBadge = document.getElementById('phase-badge');
+      const streakBadge = document.getElementById('streak-badge');
+      const casePill = document.getElementById('active-case-pill');
+      const uLabel = document.getElementById('utable-flip-label');
+      const freezeBtn = document.getElementById('btn-freeze-dialogue');
+
+      if (phaseBadge) {
+        phaseBadge.textContent = `PHASE: ${APP_STATE.phase}`;
+        phaseBadge.classList.toggle('is-alert', APP_STATE.poseTier3 === 'pose4');
+      }
+      if (streakBadge) {
+        streakBadge.textContent = `INTERRUPTS: ${APP_STATE.interruptStreak} / 3`;
+        streakBadge.classList.toggle('is-alert', APP_STATE.interruptStreak >= 3);
+      }
+      if (casePill) {
+        casePill.textContent = `Case: ${APP_STATE.caseTopic}`;
+      }
+      if (uLabel) {
+        uLabel.textContent = APP_STATE.uTablesFlipped ? 'Mirrored' : 'Standard';
+      }
+      if (freezeBtn) {
+        freezeBtn.classList.toggle('is-active', APP_STATE.frozen);
+        freezeBtn.innerHTML = APP_STATE.frozen
+          ? `<i data-lucide="play" width="14" height="14"></i> Resume`
+          : `<i data-lucide="pause" width="14" height="14"></i> Freeze`;
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderAll() {
+      renderStageHeaderBadges();
+      renderBenchMiniSprites();
+      renderOwlPortrait();
+      renderSpeechAndBust();
+      renderInspector();
+      persistState();
+    }
+
+    /* =========================================================================
+       6. INTERACTIVE GAVEL DRAG-AND-SLAM PHYSICS + SCREEN SHAKE
+       ========================================================================= */
+    function initGavelDragPhysics() {
+      const gavel = document.getElementById('gavel-draggable');
+      const pad = document.getElementById('gavel-pad');
+      const readout = document.getElementById('gavel-status-readout');
+      if (!gavel || !pad) return;
+
+      let dragging = false;
+      let startY = 0;
+      let currentLift = 0;
+
+      gavel.addEventListener('pointerdown', function(ev) {
+        dragging = true;
+        startY = ev.clientY;
+        currentLift = 0;
+        gavel.setPointerCapture(ev.pointerId);
+        if (readout) readout.textContent = 'Gavel: Lifting… pull above threshold line!';
+      });
+
+      gavel.addEventListener('pointermove', function(ev) {
+        if (!dragging) return;
+        const deltaY = startY - ev.clientY;
+        currentLift = Math.max(-6, Math.min(54, deltaY));
+        const tilt = Math.min(42, Math.max(-10, currentLift * 0.85));
+        gavel.style.transform = `translateY(${-currentLift}px) rotate(${tilt}deg)`;
+        const raised = currentLift >= 24;
+        pad.classList.toggle('is-raised', raised);
+        if (readout) {
+          readout.textContent = raised
+            ? 'Gavel: RAISED ABOVE THRESHOLD — Release to SLAM!'
+            : 'Gavel: Keep lifting above threshold…';
+        }
+      });
+
+      function releaseGavel(ev) {
+        if (!dragging) return;
+        dragging = false;
+        try { gavel.releasePointerCapture(ev.pointerId); } catch (e) {}
+        gavel.style.transform = 'translateY(0) rotate(0deg)';
+        pad.classList.remove('is-raised');
+        if (currentLift >= 24) {
+          triggerGavelSlam('drag');
+        } else if (readout) {
+          readout.textContent = 'Gavel: Resting · Drag above line & release to slam';
+        }
+      }
+
+      gavel.addEventListener('pointerup', releaseGavel);
+      gavel.addEventListener('pointercancel', releaseGavel);
+    }
+
+    function triggerGavelSlam(source) {
+      const stage = document.getElementById('court-stage');
+      const ring = document.getElementById('gavel-shockwave');
+      const readout = document.getElementById('gavel-status-readout');
+      const turn = getCurrentTurn();
+      const mascot = getMascotById(turn.agentId);
+
+      playGavelSlamSfx();
+
+      if (stage) {
+        stage.classList.remove('is-shaking');
+        void stage.offsetWidth;
+        stage.classList.add('is-shaking');
+      }
+      if (ring) {
+        ring.classList.remove('is-bang');
+        void ring.offsetWidth;
+        ring.classList.add('is-bang');
+      }
+      if (readout) {
+        readout.textContent = `BANG! Gavel slammed (${source}) — Tier 3 Pose 4 triggered!`;
+      }
+
+      APP_STATE.poseTier3 = 'pose4';
+      APP_STATE.phase = 'INTERRUPTED_POSE_4';
+      APP_STATE.frozen = false;
+      APP_STATE.interruptStreak += 1;
+
+      pushQueueEvent('PREEMPTED_BY_GAVEL', mascot.id, `Gavel slam (${source}) forced Tier 3 Pose 4 Shocked Eyes; streak=${APP_STATE.interruptStreak}`);
+      renderAll();
+    }
+
+    /* =========================================================================
+       7. QUILL PEN TYPING (SCRITCH SFX) & BACKSPACE FEATHER WIPE (SWISH SFX)
+       ========================================================================= */
+    function initQuillTyping() {
+      const input = document.getElementById('steer-input');
+      const stage = document.getElementById('quill-stage');
+      const label = document.getElementById('quill-state-label');
+      if (!input || !stage || !label) return;
+
+      let quillTimer = null;
+
+      input.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Enter') {
+          submitSteerInterjection();
+          return;
+        }
+        if (ev.key === 'Backspace' || ev.key === 'Delete') {
+          stage.classList.remove('is-writing');
+          stage.classList.add('is-wiping');
+          label.textContent = 'Quill: Backspacing Feather Wipe (swish)';
+          playQuillSwish();
+        } else if (ev.key.length === 1) {
+          stage.classList.remove('is-wiping');
+          stage.classList.add('is-writing');
+          label.textContent = 'Quill: Writing on Docket (scritch-scritch)';
+          playQuillScritch();
+        }
+        clearTimeout(quillTimer);
+        quillTimer = setTimeout(function() {
+          stage.classList.remove('is-writing', 'is-wiping');
+          label.textContent = 'Quill: Idle';
+        }, 260);
+      });
+    }
+
+    function applySteerPreset(text) {
+      const input = document.getElementById('steer-input');
+      if (!input) return;
+      input.value = text;
+      input.focus();
+      playQuillScritch();
+    }
+
+    function clearSteerWithWipe() {
+      const input = document.getElementById('steer-input');
+      const stage = document.getElementById('quill-stage');
+      const label = document.getElementById('quill-state-label');
+      if (input) input.value = '';
+      if (stage) {
+        stage.classList.add('is-wiping');
+        setTimeout(function() { stage.classList.remove('is-wiping'); }, 280);
+      }
+      if (label) label.textContent = 'Quill: Feather Wiped Clean';
+      playQuillSwish();
+    }
+
+    function submitSteerInterjection() {
+      const input = document.getElementById('steer-input');
+      const feedback = document.getElementById('steer-feedback');
+      if (!input) return;
+      const val = input.value.trim();
+      if (!val) {
+        if (feedback) feedback.textContent = 'Enter a judicial directive before interjecting.';
+        return;
+      }
+
+      const currentTurn = getCurrentTurn();
+      APP_STATE.steerDirective = val;
+      APP_STATE.poseTier3 = 'pose4';
+      APP_STATE.phase = 'INTERRUPTED_POSE_4';
+      APP_STATE.interruptStreak += 1;
+      APP_STATE.frozen = false;
+
+      pushQueueEvent('JUDGE_STEER', currentTurn.agentId, `Judge interrupted mid-turn: "${val}" -> Pose 4 Shock triggered`);
+      if (feedback) feedback.textContent = `Directive injected into active prompt: "${val}"`;
+      input.value = '';
+      playQuillScritch();
+      renderAll();
+    }
+
+    /* =========================================================================
+       8. FULL-SCREEN 4TH-LEVEL RESOURCE CITATION VIEW (LIVE MEDIA BACKDROP)
+       ========================================================================= */
+    function openLevel4Citation() {
+      const backdrop = document.getElementById('citation-backdrop');
+      if (!backdrop) return;
+      const turn = getCurrentTurn();
+      APP_STATE.activeCitationType = turn.citation.type;
+      APP_STATE.phase = 'CITATION_LEVEL_4';
+      APP_STATE.poseTier3 = 'pose1';
+      backdrop.classList.add('is-open');
+
+      pushQueueEvent('TIER_4_CITATION', turn.agentId, `Expanded full-screen ${turn.citation.type} backdrop (${turn.citation.url})`);
+      renderLevel4CitationView();
+      renderStageHeaderBadges();
+      renderInspector();
+    }
+
+    function closeLevel4Citation() {
+      const backdrop = document.getElementById('citation-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.remove('is-open');
+      stopVideoSim();
+      APP_STATE.phase = APP_STATE.frozen ? 'FROZEN' : 'DELIBERATING';
+      renderStageHeaderBadges();
+      renderInspector();
+    }
+
+    function switchCitationFormat(rtype) {
+      APP_STATE.activeCitationType = rtype;
+      stopVideoSim();
+      renderLevel4CitationView();
+    }
+
+    function renderLevel4CitationView() {
+      const turn = getCurrentTurn();
+      const mascot = getMascotById(turn.agentId);
+      const cite = turn.citation;
+      const rtype = APP_STATE.activeCitationType || cite.type;
+
+      const urlEl = document.getElementById('citation-url-display');
+      const shell = document.getElementById('citation-media-shell');
+      const spriteHolder = document.getElementById('tier4-sprite-holder');
+      const calloutCard = document.getElementById('tier4-callout-card');
+      const speakerTitle = document.getElementById('tier4-speaker-title');
+      const mediaBadge = document.getElementById('tier4-media-badge');
+      const calloutText = document.getElementById('tier4-callout-text');
+
+      if (!shell || !spriteHolder || !calloutCard) return;
+
+      document.querySelectorAll('.citation-type-switcher .btn').forEach(function(b) {
+        b.classList.toggle('is-active', b.getAttribute('data-rtype') === rtype);
+      });
+
+      if (urlEl) urlEl.textContent = cite.url;
+      if (speakerTitle) speakerTitle.textContent = `${mascot.name} · Level 4 Pose 7 (Pointing Up at Live Media)`;
+      if (mediaBadge) mediaBadge.textContent = `VIEWPORT BACKDROP: ${rtype.toUpperCase()}`;
+      if (calloutText) calloutText.textContent = `"Look directly up at the highlighted section in this ${rtype} source—this substantiates my point on ${APP_STATE.caseTopic}"`;
+
+      calloutCard.className = `tier4-callout-card speech-box ${mascot.themeClass}`;
+      spriteHolder.innerHTML = renderPixelSpriteSvg(MASCOT_GRIDS[mascot.id].pointing, 152, 152, false);
+
+      if (rtype === 'news') {
+        shell.innerHTML = `
+          <article class="media-news">
+            <div class="news-masthead">
+              <span>${cite.source || 'The National Digital Chronicle'}</span>
+              <span>${cite.date || 'December 2026'} · Special Investigative Report</span>
+            </div>
+            <h2>${cite.title}</h2>
+            <p style="color:var(--cite-ink-muted);margin:0 0 var(--space-md);">Case Reference: ${APP_STATE.caseTopic}</p>
+            <div class="cited-highlight-block">
+              <strong>Highlighted by ${mascot.name}:</strong> ${cite.excerpt}
+            </div>
+            <div class="news-columns">
+              <div>
+                <p>${cite.bodyA || 'Field assessments across state e-governance deployments show measurable cost divergence between open-weight edge deployments and metered cloud APIs.'}</p>
+                <p>${cite.bodyB || 'Independent infrastructure auditors emphasised continuous security patching, local language coverage, and sovereign compute resilience.'}</p>
+              </div>
+              <div style="background:var(--cite-paper-alt);border:1px solid var(--cite-rule);padding:var(--space-md);border-radius:var(--rounded);">
+                <strong style="display:block;margin-bottom:var(--space-sm);font-family:var(--font-label);font-size:0.8rem;">EVIDENCE BENCHMARK CHART</strong>
+                <svg viewBox="0 0 280 140" width="100%" height="140" aria-hidden="true">
+                  <rect x="20" y="30" width="46" height="85" fill="var(--cite-link)"/>
+                  <rect x="95" y="65" width="46" height="50" fill="var(--cite-news-accent)"/>
+                  <rect x="170" y="20" width="46" height="95" fill="var(--cite-highlight-border)"/>
+                  <line x1="10" y1="115" x2="265" y2="115" stroke="var(--cite-ink)" stroke-width="2"/>
+                  <text x="20" y="132" font-size="10" fill="var(--cite-ink)">Access</text>
+                  <text x="95" y="132" font-size="10" fill="var(--cite-ink)">Risk</text>
+                  <text x="170" y="132" font-size="10" fill="var(--cite-ink)">Audit</text>
+                </svg>
+              </div>
+            </div>
+          </article>
+        `;
+      } else if (rtype === 'wiki') {
+        const rows = (cite.infobox || [
+          ['Subject', APP_STATE.caseTopic],
+          ['Governance Model', 'Multi-Stakeholder DPI'],
+          ['Verification', 'Public Audit Registry'],
+          ['Jurisdiction', 'India / Global Standards']
+        ]).map(function(pair) {
+          return `<tr><th>${pair[0]}</th><td>${pair[1]}</td></tr>`;
+        }).join('');
+        shell.innerHTML = `
+          <article class="media-wiki">
+            <div>
+              <h2 class="wiki-title">${cite.title}</h2>
+              <p style="font-size:0.85rem;color:var(--cite-ink-muted);margin-top:0;">From Encyclopaedia of Applied Computing · Reference extract</p>
+              <div class="cited-highlight-block">
+                <strong>Cited Passage (${mascot.name}):</strong> ${cite.excerpt}
+              </div>
+              <h3>1. Background &amp; Institutional Context</h3>
+              <p>Public digital architecture relies on interoperable open protocols, documented safety baselines, and clear accountability between central registries and state implementation agencies.</p>
+              <h3>2. Empirical Trade-offs</h3>
+              <p>Scholarly reviews evaluate latency, model transparency, adversarial misuse, and recurring infrastructure maintenance across tiered municipal deployments.</p>
+            </div>
+            <aside class="wiki-infobox">
+              <strong style="display:block;text-align:center;margin-bottom:var(--space-sm);">Topic Summary Infobox</strong>
+              <table>${rows}</table>
+            </aside>
+          </article>
+        `;
+      } else if (rtype === 'web') {
+        const metrics = (cite.metrics || [
+          { label: '5-Yr Cost Delta', value: '-42%' },
+          { label: 'Audit Coverage', value: '98.4%' },
+          { label: 'Local Latency', value: '38 ms' }
+        ]).map(function(m) {
+          return `<div class="web-metric-card"><div style="font-size:0.78rem;color:var(--cite-ink-muted);">${m.label}</div><div class="web-metric-val">${m.value}</div></div>`;
+        }).join('');
+        shell.innerHTML = `
+          <article class="media-web">
+            <div style="font-family:var(--font-label);font-size:0.78rem;color:var(--cite-link);margin-bottom:var(--space-xs);">${cite.source || 'Policy & Engineering Portal'} · ${cite.date || '2026'}</div>
+            <h2 style="margin:0 0 var(--space-sm);font-family:var(--font-headline);font-size:1.9rem;">${cite.title}</h2>
+            <div class="web-metrics-row">${metrics}</div>
+            <div class="cited-highlight-block">
+              <strong>Quoted Clause (${mascot.name}):</strong> ${cite.excerpt}
+            </div>
+            <p>Full technical memorandum covers edge containerisation, regional language tokenisation efficiency, and compliance audit trails under Indian digital governance frameworks.</p>
+          </article>
+        `;
+      } else {
+        const captions = (cite.captions || [
+          { t: '00:30', line: 'Opening testimony on civic infrastructure resilience.' },
+          { t: '01:45', line: 'Live telemetry walkthrough of regional deployment nodes.' },
+          { t: '02:50', line: 'Committee Q&A on liability, oversight, and inclusion.' }
+        ]).map(function(c) {
+          return `<div style="margin-bottom:4px;"><span style="color:var(--primary);">[${c.t}]</span> ${c.line}</div>`;
+        }).join('');
+        shell.innerHTML = `
+          <div class="media-video-stage">
+            <div class="video-screen">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="stage-badge">LIVE VIDEO STREAM · ${cite.source || 'Broadcast Archive'}</span>
+                <span class="coord-label" data-role="video-time-label">01:28 / ${cite.duration || '04:18'}</span>
+              </div>
+              <div style="text-align:center;margin:var(--space-lg) 0;">
+                <h2 style="font-family:var(--font-headline);margin:0 0 var(--space-sm);color:var(--on-surface);">${cite.title}</h2>
+                <div class="cited-highlight-block" style="max-width:64ch;margin:0 auto;text-align:left;">
+                  <strong>Cited Timestamp (${mascot.name}):</strong> ${cite.excerpt}
+                </div>
+              </div>
+              <div style="height:8px;background:var(--surface-container-high);border-radius:var(--rounded-full);overflow:hidden;">
+                <div data-role="video-progress-bar" style="width:${APP_STATE.videoProgress}%;height:100%;background:var(--primary);"></div>
+              </div>
+            </div>
+            <div class="video-controls-bar">
+              <button type="button" class="btn btn-primary btn-sm" onclick="toggleVideoPlayback()">
+                <i data-lucide="play" width="14" height="14"></i> Play / Pause
+              </button>
+              <label for="video-scrub-input" class="coord-label">Scrub:</label>
+              <input type="range" id="video-scrub-input" data-role="video-scrub" min="0" max="100" value="${APP_STATE.videoProgress}" oninput="scrubVideo(this.value)" style="flex:1;">
+            </div>
+            <div class="video-transcript-strip">${captions}</div>
+          </div>
+        `;
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function updateVideoTimeReadout() {
+      const lbl = document.querySelector('[data-role="video-time-label"]');
+      if (!lbl) return;
+      const totalSec = 258;
+      const curSec = Math.round((APP_STATE.videoProgress / 100) * totalSec);
+      const mm = String(Math.floor(curSec / 60)).padStart(2, '0');
+      const ss = String(curSec % 60).padStart(2, '0');
+      lbl.textContent = `${mm}:${ss} / 04:18`;
+    }
+
+    function toggleVideoPlayback() {
+      APP_STATE.videoPlaying = !APP_STATE.videoPlaying;
+      const bar = document.querySelector('[data-role="video-progress-bar"]');
+      const scrub = document.querySelector('[data-role="video-scrub"]');
+      if (APP_STATE.videoPlaying) {
+        videoInterval = setInterval(function() {
+          APP_STATE.videoProgress = (APP_STATE.videoProgress + 2) % 100;
+          if (bar) bar.style.width = `${APP_STATE.videoProgress}%`;
+          if (scrub) scrub.value = APP_STATE.videoProgress;
+          updateVideoTimeReadout();
+        }, 250);
+      } else {
+        stopVideoSim();
+      }
+    }
+
+    function stopVideoSim() {
+      APP_STATE.videoPlaying = false;
+      if (videoInterval) {
+        clearInterval(videoInterval);
+        videoInterval = null;
+      }
+    }
+
+    function scrubVideo(val) {
+      APP_STATE.videoProgress = Number(val);
+      const bar = document.querySelector('[data-role="video-progress-bar"]');
+      if (bar) bar.style.width = `${APP_STATE.videoProgress}%`;
+      updateVideoTimeReadout();
+    }
+
+    /* =========================================================================
+       9. DEBATE FLOW, RE-ROLL, VS GLARE, U-TABLE FLIP, FLICKER & INSPECTOR
+       ========================================================================= */
+    function advanceTurn() {
+      APP_STATE.turnIndex = (APP_STATE.turnIndex + 1) % DEBATE_TURNS.length;
+      APP_STATE.poseTier3 = 'pose1';
+      APP_STATE.phase = 'DELIBERATING';
+      APP_STATE.frozen = false;
+      APP_STATE.rerolledThisTurn = false;
+      const turn = getCurrentTurn();
+      pushQueueEvent('TURN_DISPATCH', turn.agentId, `Dispatched Tier 3 Pose 1 turn for ${getMascotById(turn.agentId).name}`);
+      renderAll();
+    }
+
+    function selectMascotTurn(mascotId) {
+      const idx = DEBATE_TURNS.findIndex(function(t) { return t.agentId === mascotId; });
+      if (idx === -1) return;
+      APP_STATE.turnIndex = idx;
+      APP_STATE.poseTier3 = 'pose1';
+      APP_STATE.phase = 'DELIBERATING';
+      APP_STATE.frozen = false;
+      APP_STATE.rerolledThisTurn = false;
+      pushQueueEvent('POINTING_SUMMON', mascotId, `Judge Pointing Hand ordered immediate turn for ${getMascotById(mascotId).name}`);
+      renderAll();
+    }
+
+    function rerollTurn() {
+      APP_STATE.rerolledThisTurn = !APP_STATE.rerolledThisTurn;
+      APP_STATE.poseTier3 = 'pose1';
+      APP_STATE.phase = 'DELIBERATING';
+      const turn = getCurrentTurn();
+      pushQueueEvent('TURN_REROLL', turn.agentId, `Re-rolled turn response for ${getMascotById(turn.agentId).name}`);
+      renderAll();
+    }
+
+    function toggleFreezeDialogue() {
+      APP_STATE.frozen = !APP_STATE.frozen;
+      APP_STATE.phase = APP_STATE.frozen ? 'FROZEN' : 'DELIBERATING';
+      const turn = getCurrentTurn();
+      pushQueueEvent(APP_STATE.frozen ? 'DIALOGUE_FROZEN' : 'DIALOGUE_RESUMED', turn.agentId, `Judge toggled dialogue freeze=${APP_STATE.frozen}`);
+      renderAll();
+    }
+
+    function flipUTables() {
+      APP_STATE.uTablesFlipped = !APP_STATE.uTablesFlipped;
+      const blue = document.getElementById('utable-blue');
+      const red = document.getElementById('utable-red');
+      if (blue) blue.classList.toggle('is-flipped', APP_STATE.uTablesFlipped);
+      if (red) red.classList.toggle('is-flipped', !APP_STATE.uTablesFlipped);
+      renderStageHeaderBadges();
+      renderInspector();
+    }
+
+    function toggleVsGlare(open) {
+      const overlay = document.getElementById('vs-glare-overlay');
+      if (!overlay) return;
+      overlay.classList.toggle('is-open', open);
+      if (open) {
+        APP_STATE.phase = 'VS_INTRO';
+        const blueSlot = document.getElementById('vs-blue-sprite');
+        const redSlot = document.getElementById('vs-red-sprite');
+        if (blueSlot) blueSlot.innerHTML = renderPixelSpriteSvg(MASCOT_GRIDS.bunny.base, 112, 112, false);
+        if (redSlot) redSlot.innerHTML = renderPixelSpriteSvg(MASCOT_GRIDS.kuro.base, 112, 112, true);
+      } else {
+        APP_STATE.phase = 'DELIBERATING';
+      }
+      renderStageHeaderBadges();
+      renderInspector();
+    }
+
+    function triggerCourtFlicker() {
+      const stage = document.getElementById('court-stage');
+      if (!stage) return;
+      stage.classList.remove('is-flickering');
+      stage.classList.add('is-dark-court');
+      setTimeout(function() {
+        stage.classList.remove('is-dark-court');
+        void stage.offsetWidth;
+        stage.classList.add('is-flickering');
+      }, 120);
+      setTimeout(function() {
+        stage.classList.remove('is-flickering');
+      }, 1600);
+    }
+
+    function enterCourtroomFromBoot() {
+      closeModal('boot-modal');
+      triggerCourtFlicker();
+      ensureAudioCtx();
+    }
+
+    function skipBootToCourt() {
+      closeModal('boot-modal');
+      ensureAudioCtx();
+    }
+
+    function triggerOwlSecret() {
+      APP_STATE.owlAwake = !APP_STATE.owlAwake;
+      const turn = getCurrentTurn();
+      pushQueueEvent('SECRET_OWL', 'wise_owl', APP_STATE.owlAwake ? 'Secret Wise Owl portrait awakened!' : 'Wise Owl returned to dormant frame.');
+      renderOwlPortrait();
+      renderInspector();
+    }
+
+    /* Live Multi-Agent Inspector */
+    function toggleInspector() {
+      const ws = document.getElementById('workspace-grid');
+      const btn = document.getElementById('btn-inspector-toggle');
+      if (!ws) return;
+      APP_STATE.inspectorOpen = !APP_STATE.inspectorOpen;
+      ws.classList.toggle('inspector-open', APP_STATE.inspectorOpen);
+      if (btn) btn.classList.toggle('is-active', APP_STATE.inspectorOpen);
+      renderInspector();
+    }
+
+    function switchInspectorTab(tab) {
+      APP_STATE.inspectorTab = tab;
+      document.querySelectorAll('.inspector-tabs .tab-btn').forEach(function(b) {
+        b.classList.toggle('is-active', b.getAttribute('data-tab') === tab);
+      });
+      renderInspector();
+    }
+
+    function renderInspector() {
+      const body = document.getElementById('inspector-body');
+      const summary = document.getElementById('inspector-summary');
+      if (!body) return;
+
+      const turn = getCurrentTurn();
+      const mascot = getMascotById(turn.agentId);
+      if (summary) {
+        summary.textContent = `FSM: ${APP_STATE.phase} · Queue: ${APP_STATE.messageQueue.length}`;
+      }
+
+      if (APP_STATE.inspectorTab === 'state') {
+        const rosterHtml = MASCOTS.map(function(m) {
+          const isCur = m.id === mascot.id;
+          const benchPose = APP_STATE.poseTier3 === 'pose4' ? 'Shocked' : (isCur ? 'Presenting V1' : 'Seated V1');
+          return `<div class="agent-state-row ${isCur ? 'is-current' : ''}">
+            <span><strong>${m.name}</strong> (${m.team})</span>
+            <span style="color:var(--tertiary);">${benchPose}</span>
+          </div>`;
+        }).join('');
+
+        body.innerHTML = `
+          <div class="kv-grid">
+            <div class="kv-tile"><div class="kv-label">Active Speaker</div><div class="kv-val">${mascot.name} (${mascot.team})</div></div>
+            <div class="kv-tile"><div class="kv-label">Stage Pose</div><div class="kv-val">${APP_STATE.poseTier3.toUpperCase()}</div></div>
+            <div class="kv-tile"><div class="kv-label">Interrupt Streak</div><div class="kv-val">${APP_STATE.interruptStreak} / 3</div></div>
+            <div class="kv-tile"><div class="kv-label">Secret Wise Owl</div><div class="kv-val">${APP_STATE.owlAwake ? 'AWAKE' : 'DORMANT'}</div></div>
+          </div>
+          <div>
+            <div class="kv-label" style="margin-bottom:var(--space-xs);">Bench Agent Roster (Decoupled Tier 1)</div>
+            <div class="agent-roster-list">${rosterHtml}</div>
+          </div>
+        `;
+      } else if (APP_STATE.inspectorTab === 'prompts') {
+        const compiledPrompt = `[SYSTEM PROMPT · ${mascot.name.toUpperCase()}]\n${mascot.systemPrompt}\n\n[CASE MOTION]\n"${APP_STATE.caseTopic}"\n\n[RUNTIME JUDGE STEER]\n${APP_STATE.steerDirective ? APP_STATE.steerDirective : 'None (autonomous turn)'}\n\n[AUDIO PROFILE]\n${mascot.blipLabel}`;
+        body.innerHTML = `
+          <div class="kv-label">Active Compiled System Prompt</div>
+          <pre class="observation-well">${compiledPrompt}</pre>
+        `;
+      } else if (APP_STATE.inspectorTab === 'json') {
+        const contractObj = {
+          contract_version: 'argueai.turn.v2.4',
+          turn_index: APP_STATE.turnIndex,
+          fsm_phase: APP_STATE.phase,
+          agent_id: mascot.id,
+          team: mascot.team,
+          tier_pose: APP_STATE.poseTier3 === 'pose4' ? 'tier3_pose4_interrupted_shock' : 'tier3_pose1_default',
+          speech_theme: mascot.themeClass,
+          u_table_flipped: APP_STATE.uTablesFlipped,
+          steer_override: APP_STATE.steerDirective || null,
+          citation: {
+            level: 4,
+            media_type: turn.citation.type,
+            url: turn.citation.url,
+            title: turn.citation.title
+          },
+          audio_blip: {
+            waveform: mascot.blipWave,
+            frequencies_hz: mascot.blipHz
+          }
+        };
+        body.innerHTML = `
+          <div class="kv-label">Live Turn JSON Output Contract</div>
+          <pre class="observation-well">${JSON.stringify(contractObj, null, 2)}</pre>
+        `;
+      } else {
+        const qHtml = APP_STATE.messageQueue.map(function(q) {
+          let cls = 'queue-item';
+          if (q.type.includes('GAVEL')) cls += ' is-gavel';
+          else if (q.type.includes('CITATION')) cls += ' is-citation';
+          else if (q.type.includes('STEER')) cls += ' is-steer';
+          return `<div class="${cls}">
+            <div style="display:flex;justify-content:space-between;color:var(--primary);margin-bottom:2px;">
+              <strong>${q.type}</strong>
+              <span>${q.time}</span>
+            </div>
+            <div style="color:var(--on-surface-variant);">Agent: ${q.agentId} · ${q.detail}</div>
+          </div>`;
+        }).join('');
+        body.innerHTML = qHtml || `<div class="observation-well">Queue is empty.</div>`;
+      }
+    }
+
+    /* =========================================================================
+       10. MODALS: DOCKET, TRANSCRIPT HISTORY & SETTINGS
+       ========================================================================= */
+    function openDocketModal() {
+      const m = document.getElementById('docket-modal');
+      const inp = document.getElementById('docket-topic-input');
+      if (inp) inp.value = APP_STATE.caseTopic;
+      if (m) m.classList.add('is-open');
+    }
+
+    function selectDocketPreset(topic) {
+      const inp = document.getElementById('docket-topic-input');
+      if (inp) inp.value = topic;
+    }
+
+    function conveneDocketCase() {
+      const inp = document.getElementById('docket-topic-input');
+      if (inp && inp.value.trim()) {
+        APP_STATE.caseTopic = inp.value.trim();
+      }
+      APP_STATE.turnIndex = 0;
+      APP_STATE.interruptStreak = 0;
+      APP_STATE.owlAwake = false;
+      APP_STATE.steerDirective = '';
+      APP_STATE.poseTier3 = 'pose1';
+      APP_STATE.phase = 'DELIBERATING';
+      closeModal('docket-modal');
+      pushQueueEvent('DOCKET_SEALED', 'judge', `New hearing convened: "${APP_STATE.caseTopic}"`);
+      renderAll();
+    }
+
+    function openTranscriptModal() {
+      const m = document.getElementById('transcript-modal');
+      const list = document.getElementById('transcript-list');
+      if (list) {
+        list.innerHTML = APP_STATE.transcript.map(function(entry, idx) {
+          return `<div class="transcript-entry" onclick="quoteTranscriptEntry(${idx})">
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-label);font-size:0.75rem;color:var(--primary);margin-bottom:4px;">
+              <strong>${entry.name} (${entry.team})</strong>
+              <span>Click to quote in Steer Box</span>
+            </div>
+            <div>${entry.text}</div>
+          </div>`;
+        }).join('') || `<p>No transcript lines recorded yet.</p>`;
+      }
+      if (m) m.classList.add('is-open');
+    }
+
+    function quoteTranscriptEntry(idx) {
+      const entry = APP_STATE.transcript[idx];
+      const inp = document.getElementById('steer-input');
+      if (entry && inp) {
+        inp.value = `Respond directly to ${entry.name}: "${entry.text.slice(0, 72)}..."`;
+        closeModal('transcript-modal');
+        inp.focus();
+        playQuillScritch();
+      }
+    }
+
+    function openSettingsModal() {
+      const m = document.getElementById('settings-modal');
+      if (m) m.classList.add('is-open');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('is-open');
+    }
+
+    function updateVolume(val) {
+      APP_STATE.audioVolume = Number(val) / 100;
+      const readout = document.getElementById('volume-readout');
+      if (readout) readout.textContent = `${val}%`;
+      persistState();
+    }
+
+    function toggleMuteAudio() {
+      APP_STATE.audioEnabled = !APP_STATE.audioEnabled;
+      const btn = document.getElementById('btn-toggle-audio');
+      if (btn) btn.textContent = `Sound Effects: ${APP_STATE.audioEnabled ? 'Enabled' : 'Muted'}`;
+      persistState();
+    }
+
+    function toggleOfflineSim() {
+      APP_STATE.offlineSim = !APP_STATE.offlineSim;
+      const btn = document.getElementById('btn-toggle-offline');
+      if (btn) btn.classList.toggle('is-active', APP_STATE.offlineSim);
+      pushQueueEvent('NETWORK_SIM', 'wise_owl', APP_STATE.offlineSim ? 'Simulated offline/rate-limit -> Wise Owl awakened' : 'Network restored');
+      renderOwlPortrait();
+      renderInspector();
+      persistState();
+    }
+
+    function exportTranscript() {
+      const lines = APP_STATE.transcript.slice().reverse().map(function(t) {
+        return `[${t.team}] ${t.name}: ${t.text} (Source: ${t.citationUrl})`;
+      }).join('\n\n');
+      const content = `ArgueAI Hearing Transcript\nCase: ${APP_STATE.caseTopic}\n\n${lines}`;
+      if (window.notebookAppApi && window.notebookAppApi.triggerFileDownload) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: 'text/plain',
+          encoding: 'UTF-8',
+          filename: 'argueai_transcript.txt'
+        });
+      }
+    }
+
+    function resetAppSession(btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = 'Click again to confirm reset';
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.textContent = 'Reset Session';
+      }
+      APP_STATE.turnIndex = 0;
+      APP_STATE.interruptStreak = 0;
+      APP_STATE.owlAwake = false;
+      APP_STATE.offlineSim = false;
+      APP_STATE.steerDirective = '';
+      APP_STATE.transcript = [];
+      APP_STATE.messageQueue = [];
+      APP_STATE.poseTier3 = 'pose1';
+      APP_STATE.phase = 'DELIBERATING';
+      closeModal('settings-modal');
+      renderAll();
+    }
+
+    /* =========================================================================
+       11. STATE PERSISTENCE & INITIALISATION
+       ========================================================================= */
+    async function persistState() {
+      if (!window.notebookAppApi || !window.notebookAppApi.setAppState) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          caseTopic: APP_STATE.caseTopic,
+          turnIndex: APP_STATE.turnIndex,
+          uTablesFlipped: APP_STATE.uTablesFlipped,
+          interruptStreak: APP_STATE.interruptStreak,
+          audioEnabled: APP_STATE.audioEnabled,
+          audioVolume: APP_STATE.audioVolume,
+          inspectorOpen: APP_STATE.inspectorOpen,
+          inspectorTab: APP_STATE.inspectorTab
+        });
+      } catch (e) {}
+    }
+
+    async function initApp() {
+      initGavelDragPhysics();
+      initQuillTyping();
+
+      document.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Escape') {
+          closeLevel4Citation();
+          closeModal('docket-modal');
+          closeModal('transcript-modal');
+          closeModal('settings-modal');
+          toggleVsGlare(false);
+        } else if (ev.key.toLowerCase() === 'g' && document.activeElement.tagName !== 'INPUT') {
+          triggerGavelSlam('keyboard');
+        }
+      });
+
+      if (window.notebookAppApi && window.notebookAppApi.getAppState) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            if (typeof saved.caseTopic === 'string') APP_STATE.caseTopic = saved.caseTopic;
+            if (typeof saved.turnIndex === 'number') APP_STATE.turnIndex = saved.turnIndex;
+            if (typeof saved.uTablesFlipped === 'boolean') APP_STATE.uTablesFlipped = saved.uTablesFlipped;
+            if (typeof saved.interruptStreak === 'number') APP_STATE.interruptStreak = saved.interruptStreak;
+            if (typeof saved.audioEnabled === 'boolean') APP_STATE.audioEnabled = saved.audioEnabled;
+            if (typeof saved.audioVolume === 'number') APP_STATE.audioVolume = saved.audioVolume;
+            if (typeof saved.inspectorOpen === 'boolean') APP_STATE.inspectorOpen = saved.inspectorOpen;
+            if (typeof saved.inspectorTab === 'string') APP_STATE.inspectorTab = saved.inspectorTab;
+          }
+        } catch (e) {}
+      }
+
+      const ws = document.getElementById('workspace-grid');
+      const inspBtn = document.getElementById('btn-inspector-toggle');
+      if (ws) ws.classList.toggle('inspector-open', APP_STATE.inspectorOpen);
+      if (inspBtn) inspBtn.classList.toggle('is-active', APP_STATE.inspectorOpen);
+
+      pushQueueEvent('ENGINE_BOOT', 'orchestrator', 'ArgueAI multi-agent debate FSM initialised');
+      renderAll();
+
+      const bootModal = document.getElementById('boot-modal');
+      if (bootModal) bootModal.classList.add('is-open');
+
+      if (window.notebookAppApi && window.notebookAppApi.notifyAppReady) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

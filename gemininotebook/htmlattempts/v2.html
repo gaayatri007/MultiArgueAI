@@ -1,0 +1,3601 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <title>ArgueAI: Multi-Agent Courtroom Debate Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Nocturne base tokens */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Fonts */
+      --font-headline: 'Press Start 2P', monospace;
+      --font-serif: 'EB Garamond', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+      --font-typewriter: 'VT323', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-pixel: 0px;
+      --rounded-full: 9999px;
+
+      /* Shared semantic & focus tokens */
+      --positive: #52d19c;
+      --warning: #f59e0b;
+      --focus: #dfaa5b;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.35rem, 1.1rem + 1.1vw, 1.9rem);
+      --headline-size: clamp(1.1rem, 1rem + 0.45vw, 1.35rem);
+      --subhead-size: clamp(1rem, 0.95rem + 0.25vw, 1.15rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.05);
+      --brass-glow: radial-gradient(circle at 50% 10%, rgba(223, 170, 91, 0.16), transparent 60%);
+      --pixel-shadow: 4px 4px 0 rgba(4, 7, 14, 0.85);
+      --bulb-radial-glow: radial-gradient(circle at 50% 15%, rgba(255, 228, 156, 0.55), transparent 72%);
+      --bulb-inset-glow: inset 0 60px 90px rgba(255, 228, 156, 0.14);
+      --docket-frame-shadow: 0 0 0 3px var(--court-wood-dark), 8px 8px 0 rgba(5, 8, 16, 0.8);
+      --parchment-field-bg: rgba(255, 250, 238, 0.85);
+      --parchment-chip-bg: rgba(201, 174, 121, 0.35);
+      --parchment-chip-hover: rgba(201, 174, 121, 0.65);
+      --surface-scrim-mid: rgba(10, 16, 29, 0.55);
+      --surface-scrim-strong: rgba(10, 16, 29, 0.88);
+      --court-top-wash: linear-gradient(180deg, rgba(255, 212, 128, 0.11) 0%, transparent 45%);
+      --owl-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
+      --owl-blink-glow: 0 0 12px rgba(124, 196, 232, 0.55);
+      --evidence-glass-bg: rgba(17, 27, 46, 0.88);
+      --evidence-glass-shadow: 4px 4px 0 rgba(6, 9, 19, 0.9);
+      --modal-scrim: rgba(6, 9, 19, 0.82);
+
+      /* Courtroom & Asset Tokens */
+      --court-dark-sky: #060913;
+      --court-wall-base: #481519;
+      --court-wall-stripe: #370e12;
+      --court-wall-peel: #280a0d;
+      --court-wood-light: #7c4d2b;
+      --court-wood-mid: #59341a;
+      --court-wood-dark: #341d0d;
+      --court-lamp-cone: rgba(255, 206, 118, 0.14);
+      --court-lamp-bulb: #ffe49c;
+
+      --team-for-bg: #122c57;
+      --team-for-border: #60a5fa;
+      --team-for-text: #dbeafe;
+      --team-against-bg: #58151c;
+      --team-against-border: #f87171;
+      --team-against-text: #fee2e2;
+
+      --parchment-bg: #f1e3c3;
+      --parchment-edge: #c9ae79;
+      --parchment-ink: #2a1a0c;
+      --parchment-muted: #5e4429;
+      --wax-seal: #b91c1c;
+      --wax-seal-dark: #7f1d1d;
+
+      /* Bespoke Mascot Speech Box Themes (verified >= 4.5:1 text contrast) */
+      --kuro-bg: rgba(15, 15, 20, 0.82);
+      --kuro-border: #ffffff;
+      --kuro-text: #ffffff;
+      --kuro-accent: #22d3ee;
+
+      --bunny-bg: rgba(104, 22, 54, 0.90);
+      --bunny-border: #f472b6;
+      --bunny-border-inner: #fbcfe8;
+      --bunny-text: #fff5f8;
+      --bunny-accent: #f9a8d4;
+
+      --ignis-bg: #0b1636;
+      --ignis-border: #dfaa5b;
+      --ignis-text: #fae39c;
+      --ignis-accent: #fb923c;
+
+      --bubbles-bg: rgba(178, 52, 10, 0.90);
+      --bubbles-border: #22d3ee;
+      --bubbles-text: #fef9c3;
+      --bubbles-accent: #67e8f9;
+
+      --shell-bg: #1e3a2c;
+      --shell-border: #7a4b2a;
+      --shell-text: #f2ece1;
+      --shell-accent: #a7f3d0;
+
+      --coo-bg: #2a3340;
+      --coo-border: #94a3b8;
+      --coo-text: #f1f5f9;
+      --coo-accent: #38bdf8;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Pixel utility classes */
+    .pixel-font {
+      font-family: var(--font-headline);
+      letter-spacing: 0.03em;
+    }
+    .mono-font {
+      font-family: var(--font-label);
+    }
+    .typewriter-font {
+      font-family: var(--font-typewriter);
+    }
+    .pixel-box {
+      border: 3px solid var(--outline);
+      box-shadow: var(--pixel-shadow);
+      border-radius: var(--rounded-pixel);
+    }
+    .pixel-svg {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--background);
+    }
+
+    /* Top HUD Header */
+    .hud-header {
+      background: var(--surface-container-low);
+      border-bottom: 2px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+    .hud-title {
+      font-family: var(--font-headline);
+      font-size: 0.78rem;
+      color: var(--primary);
+      margin: 0;
+      line-height: 1.3;
+    }
+    .hud-sub {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.5rem;
+      border: 1px solid var(--outline);
+      background: var(--surface-container);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--tertiary);
+    }
+    .status-pill.is-live {
+      color: var(--positive);
+      border-color: var(--positive);
+    }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .btn-pixel {
+      min-height: 44px;
+      padding: 0.45rem 0.85rem;
+      background: var(--surface-container);
+      border: 2px solid var(--outline);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: 2px 2px 0 var(--court-dark-sky);
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn-pixel:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      transform: translate(-1px, -1px);
+    }
+    .btn-pixel:active:not(:disabled) {
+      transform: translate(1px, 1px);
+    }
+    .btn-pixel:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-pixel.btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--on-primary-container);
+    }
+    .btn-pixel.btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+    }
+    .btn-pixel.btn-danger {
+      background: var(--team-against-bg);
+      border-color: var(--team-against-border);
+      color: var(--team-against-text);
+    }
+    .btn-pixel.btn-blue {
+      background: var(--team-for-bg);
+      border-color: var(--team-for-border);
+      color: var(--team-for-text);
+    }
+
+    /* Main Stage Container */
+    .main-stage {
+      flex: 1;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .hidden-phase {
+      display: none !important;
+    }
+
+    /* ============================================================
+       PHASE 0: SPLASH SCREEN & ENGINE CREDITS
+       ============================================================ */
+    .splash-card {
+      position: relative;
+      background: var(--court-dark-sky);
+      border: 3px solid var(--outline);
+      box-shadow: var(--pixel-shadow);
+      padding: var(--space-xl) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: var(--space-lg);
+      overflow: hidden;
+    }
+    .splash-silhouette-stage {
+      width: 100%;
+      max-width: 780px;
+      border: 2px solid var(--outline-variant);
+      background: linear-gradient(180deg, var(--court-dark-sky) 0%, var(--surface-container-low) 100%);
+      padding: var(--space-md);
+      position: relative;
+    }
+    .splash-bulb-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: var(--bulb-radial-glow);
+    }
+    .splash-card.is-flickering .splash-bulb-overlay {
+      animation: bulb-flicker-3step 950ms steps(1, end) forwards;
+    }
+    @keyframes bulb-flicker-3step {
+      0% { opacity: 0; }
+      15% { opacity: 0.35; }
+      30% { opacity: 0.05; }
+      50% { opacity: 0.65; }
+      68% { opacity: 0.1; }
+      85% { opacity: 1; }
+      100% { opacity: 1; }
+    }
+
+    .splash-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      color: var(--primary);
+      line-height: 1.35;
+      margin: 0;
+      text-shadow: 3px 3px 0 var(--court-wall-peel);
+    }
+    .splash-subtitle {
+      font-family: var(--font-label);
+      font-size: 0.9rem;
+      color: var(--tertiary);
+      margin: 0;
+      max-width: 60ch;
+    }
+
+    .trivia-ticker {
+      width: 100%;
+      max-width: 740px;
+      background: var(--surface-container);
+      border: 2px solid var(--outline);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: var(--space-md);
+      text-align: left;
+    }
+    .trivia-badge {
+      font-family: var(--font-headline);
+      font-size: 0.62rem;
+      color: var(--on-primary);
+      background: var(--primary);
+      padding: 0.35rem 0.55rem;
+      display: inline-block;
+      margin-bottom: var(--space-xs);
+    }
+    .trivia-text {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--on-surface);
+    }
+
+    .credits-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .credits-label {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .credits-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-sm);
+    }
+    .engine-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.7rem;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface);
+    }
+
+    /* ============================================================
+       PHASE 1: ANTIQUE PARCHMENT CASE DOCKET & QUILL CURSOR
+       ============================================================ */
+    .docket-stage {
+      background:
+        repeating-linear-gradient(90deg, var(--court-wall-base) 0px, var(--court-wall-base) 26px, var(--court-wall-stripe) 26px, var(--court-wall-stripe) 30px);
+      border: 3px solid var(--outline);
+      padding: var(--space-xl) var(--space-md);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      box-shadow: var(--bulb-inset-glow);
+    }
+    .parchment-docket {
+      width: 100%;
+      max-width: 720px;
+      background: var(--parchment-bg);
+      color: var(--parchment-ink);
+      border: 4px solid var(--parchment-edge);
+      box-shadow: var(--docket-frame-shadow);
+      padding: var(--space-lg);
+      position: relative;
+    }
+    .docket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px dashed var(--parchment-muted);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .docket-title {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 1.65rem;
+      margin: 0;
+      color: var(--parchment-ink);
+    }
+    .docket-meta {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--parchment-muted);
+      text-align: right;
+    }
+    .docket-field-label {
+      display: block;
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--parchment-ink);
+      margin-bottom: var(--space-xs);
+    }
+    .docket-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .docket-textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 0.75rem 3.2rem 0.75rem 0.85rem;
+      background: var(--parchment-field-bg);
+      border: 2px solid var(--parchment-muted);
+      color: var(--parchment-ink);
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    .docket-textarea:focus-visible {
+      outline: 3px solid var(--wax-seal);
+      outline-offset: 2px;
+    }
+    .quill-anchor {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      width: 40px;
+      height: 40px;
+      pointer-events: none;
+      transform-origin: bottom left;
+      transition: transform 90ms linear;
+    }
+    .quill-anchor.is-writing {
+      animation: quill-bob 160ms steps(2, end) infinite;
+    }
+    .quill-anchor.is-erasing {
+      animation: quill-flip 220ms steps(2, end) forwards;
+    }
+    @keyframes quill-bob {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      50% { transform: translate(-3px, 4px) rotate(-12deg); }
+      100% { transform: translate(2px, -2px) rotate(4deg); }
+    }
+    @keyframes quill-flip {
+      0% { transform: rotate(0deg); }
+      45% { transform: rotate(155deg) translateY(-6px); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: var(--space-sm);
+    }
+    .btn-parchment-chip {
+      min-height: 36px;
+      padding: 0.3rem 0.65rem;
+      background: var(--parchment-chip-bg);
+      border: 1px solid var(--parchment-muted);
+      color: var(--parchment-ink);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .btn-parchment-chip:hover {
+      background: var(--parchment-chip-hover);
+    }
+
+    .docket-footer {
+      margin-top: var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+    }
+    .wax-seal-btn {
+      min-height: 52px;
+      padding: 0.65rem 1.25rem;
+      background: var(--wax-seal);
+      color: var(--on-surface);
+      border: 3px solid var(--wax-seal-dark);
+      box-shadow: 3px 3px 0 var(--parchment-ink);
+      font-family: var(--font-headline);
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .wax-seal-btn:hover {
+      background: var(--wax-seal-dark);
+    }
+
+    /* ============================================================
+       PHASE 2: VS MATCHUP GLARE
+       ============================================================ */
+    .vs-screen {
+      background: var(--surface-container-low);
+      border: 3px solid var(--outline);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      box-shadow: var(--pixel-shadow);
+    }
+    .vs-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .vs-team-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border: 2px solid var(--outline);
+    }
+    .vs-team-col.team-for {
+      background: var(--team-for-bg);
+      border-color: var(--team-for-border);
+    }
+    .vs-team-col.team-against {
+      background: var(--team-against-bg);
+      border-color: var(--team-against-border);
+    }
+    .vs-banner-head {
+      font-family: var(--font-headline);
+      font-size: 0.75rem;
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .vs-fighter-card {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--surface-scrim-mid);
+      border: 1px solid var(--outline);
+      padding: var(--space-xs) var(--space-sm);
+    }
+    .vs-center-badge {
+      font-family: var(--font-headline);
+      font-size: 1.5rem;
+      color: var(--primary);
+      text-align: center;
+      padding: var(--space-sm);
+    }
+
+    /* ============================================================
+       PHASE 3: COURTROOM STAGE, DESKS, SPEECH BOXES, GAVEL
+       ============================================================ */
+    .courtroom-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border: 3px solid var(--outline);
+      box-shadow: var(--pixel-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .courtroom-wrapper.is-shaking {
+      animation: camera-slam-shake 360ms steps(2, end);
+    }
+    @keyframes camera-slam-shake {
+      0% { transform: translate(0, 0); }
+      20% { transform: translate(-7px, 5px); }
+      40% { transform: translate(7px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(4px, 4px); }
+      100% { transform: translate(0, 0); }
+    }
+
+    /* Warm Hearing Court Backdrop */
+    .court-stage {
+      position: relative;
+      min-height: 290px;
+      padding: var(--space-md) var(--space-md) var(--space-sm);
+      background:
+        var(--court-top-wash),
+        repeating-linear-gradient(90deg, var(--court-wall-base) 0px, var(--court-wall-base) 28px, var(--court-wall-stripe) 28px, var(--court-wall-stripe) 32px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    /* Peeling wallpaper patches */
+    .court-stage::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 62%;
+      background-image:
+        radial-gradient(circle at 12% 24%, var(--court-wall-peel) 0 14px, transparent 15px),
+        radial-gradient(circle at 86% 35%, var(--court-wall-peel) 0 18px, transparent 19px),
+        radial-gradient(circle at 42% 18%, var(--court-wall-peel) 0 10px, transparent 11px);
+      pointer-events: none;
+      opacity: 0.7;
+    }
+    /* Wooden Floorboards */
+    .court-floor {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 36%;
+      background:
+        repeating-linear-gradient(180deg, var(--court-wood-mid) 0px, var(--court-wood-mid) 14px, var(--court-wood-dark) 14px, var(--court-wood-dark) 16px);
+      border-top: 4px solid var(--court-wood-dark);
+      pointer-events: none;
+    }
+
+    /* Top Row of Stage: Lamp, Case Banner, Secret Wise Owl Portrait */
+    .stage-top-bar {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-sm);
+    }
+    .team-banner {
+      padding: 0.35rem 0.65rem;
+      border: 2px solid;
+      font-family: var(--font-headline);
+      font-size: 0.62rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      max-width: fit-content;
+    }
+    .team-banner.for {
+      background: var(--team-for-bg);
+      border-color: var(--team-for-border);
+      color: var(--team-for-text);
+    }
+    .team-banner.against {
+      background: var(--team-against-bg);
+      border-color: var(--team-against-border);
+      color: var(--team-against-text);
+      justify-self: end;
+    }
+
+    .centre-wall-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .lamp-fixture {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -12px;
+    }
+    .owl-frame-btn {
+      background: var(--court-wood-dark);
+      border: 3px solid var(--primary);
+      padding: 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      box-shadow: var(--owl-shadow);
+      position: relative;
+    }
+    .owl-frame-btn.is-blinking {
+      border-color: var(--tertiary);
+      box-shadow: var(--owl-blink-glow);
+    }
+    .owl-caption {
+      font-family: var(--font-label);
+      font-size: 0.62rem;
+      color: var(--primary);
+      line-height: 1;
+    }
+
+    /* Dual Modular U-Desks */
+    .desks-row {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+      padding-top: var(--space-md);
+    }
+    .u-desk-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .bench-mascots-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+      width: 100%;
+      max-width: 440px;
+      align-items: end;
+      margin-bottom: -10px;
+      position: relative;
+      z-index: 2;
+    }
+    .bench-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: transparent;
+      border: 2px solid transparent;
+      padding: 0.25rem;
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out);
+      position: relative;
+    }
+    .bench-slot:hover {
+      transform: translateY(-4px);
+    }
+    .bench-slot.is-active {
+      transform: translateY(-6px);
+    }
+    .bench-slot-tag {
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.1rem 0.35rem;
+      background: var(--surface-scrim-strong);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+    .bench-slot.is-active .bench-slot-tag {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .u-desk-wood {
+      width: 100%;
+      max-width: 460px;
+      height: 46px;
+      background: linear-gradient(180deg, var(--court-wood-light) 0%, var(--court-wood-mid) 30%, var(--court-wood-dark) 100%);
+      border: 3px solid var(--court-dark-sky);
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .u-desk-wood.for-desk {
+      border-top: 4px solid var(--team-for-border);
+      color: var(--team-for-text);
+      border-radius: 0 0 18px 6px;
+    }
+    .u-desk-wood.against-desk {
+      border-top: 4px solid var(--team-against-border);
+      color: var(--team-against-text);
+      border-radius: 0 0 6px 18px;
+    }
+
+    /* Floating Evidence Card (above VN dialogue box) */
+    .evidence-dock {
+      position: relative;
+      z-index: 5;
+      background: var(--surface-container-low);
+      border-top: 2px solid var(--outline);
+      padding: var(--space-sm) var(--space-md) 0;
+    }
+    .evidence-card {
+      background: var(--evidence-glass-bg);
+      backdrop-filter: blur(8px);
+      border: 2px solid var(--tertiary);
+      box-shadow: var(--evidence-glass-shadow);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      animation: float-evidence-in var(--dur-short) var(--ease-out);
+    }
+    @keyframes float-evidence-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .evidence-tag {
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--on-primary);
+      background: var(--tertiary);
+      padding: 0.25rem 0.45rem;
+      white-space: nowrap;
+    }
+    .evidence-title {
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--tertiary);
+      margin: 0 0 0.15rem 0;
+    }
+    .evidence-excerpt {
+      font-size: 0.85rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* VN Active Dialogue Zone (Tier 3/4 Portrait + Bespoke Speech Box) */
+    .vn-dialogue-zone {
+      background: var(--surface-container-low);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: 128px minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: stretch;
+      border-top: 2px solid var(--outline);
+      position: relative;
+      z-index: 4;
+    }
+    .vn-portrait-frame {
+      background: var(--background);
+      border: 3px solid var(--outline);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-xs);
+      min-height: 140px;
+    }
+    .vn-portrait-tier-label {
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      color: var(--on-surface-variant);
+      text-align: center;
+    }
+
+    /* Bespoke Speech Boxes */
+    .speech-box-shell {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+    .speech-box {
+      padding: var(--space-md) var(--space-lg);
+      min-height: 126px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      overflow: hidden;
+    }
+    .speech-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .speech-speaker-name {
+      font-family: var(--font-headline);
+      font-size: 0.72rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .speech-meta-badge {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      padding: 0.15rem 0.45rem;
+      border: 1px solid currentColor;
+      opacity: 0.9;
+    }
+    .speech-text {
+      font-family: var(--font-typewriter);
+      font-size: 1.45rem;
+      line-height: 1.25;
+      margin: 0;
+      letter-spacing: 0.01em;
+      max-width: 68ch;
+    }
+
+    /* Mascot 1: Kuro */
+    .speech-box.theme-kuro {
+      background: var(--kuro-bg);
+      border: 2px solid var(--kuro-border);
+      color: var(--kuro-text);
+    }
+    /* Mascot 2: Bunny (double pastel magenta border + star corner motifs) */
+    .speech-box.theme-bunny {
+      background: var(--bunny-bg);
+      border: 3px solid var(--bunny-border);
+      box-shadow: inset 0 0 0 3px var(--bunny-border-inner);
+      color: var(--bunny-text);
+    }
+    /* Mascot 3: Ignis (midnight navy + gold trim + flickering top pixel embers) */
+    .speech-box.theme-ignis {
+      background: var(--ignis-bg);
+      border: 3px solid var(--ignis-border);
+      color: var(--ignis-text);
+    }
+    .ember-strip {
+      position: absolute;
+      top: 0;
+      left: 12px;
+      right: 12px;
+      height: 5px;
+      background: repeating-linear-gradient(90deg, var(--ignis-accent) 0 6px, transparent 6px 24px, var(--primary) 24px 30px, transparent 30px 46px);
+      animation: ember-flicker 700ms steps(2, end) infinite;
+      pointer-events: none;
+    }
+    @keyframes ember-flicker {
+      0% { opacity: 0.95; transform: translateY(0); }
+      50% { opacity: 0.45; transform: translateY(-1px); }
+      100% { opacity: 0.95; transform: translateY(0); }
+    }
+    /* Mascot 4: Bubbles (coral orange + aqua border + rising bubbles) */
+    .speech-box.theme-bubbles {
+      background: var(--bubbles-bg);
+      border: 3px dashed var(--bubbles-border);
+      color: var(--bubbles-text);
+    }
+    .bubble-strip {
+      position: absolute;
+      right: 14px;
+      bottom: 8px;
+      width: 34px;
+      height: 44px;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+    /* Mascot 5: Master Shell (sage green + oak frame + rune corners) */
+    .speech-box.theme-shell {
+      background: var(--shell-bg);
+      border: 4px solid var(--shell-border);
+      color: var(--shell-text);
+    }
+    /* Mascot 6: Coo (slate gray + metallic border + auditor stamp) */
+    .speech-box.theme-coo {
+      background: var(--coo-bg);
+      border: 2px solid var(--coo-border);
+      color: var(--coo-text);
+    }
+    .speech-box.theme-coo .speech-text {
+      font-family: var(--font-label);
+      font-size: 0.98rem;
+      line-height: 1.48;
+    }
+    .corner-ornament {
+      position: absolute;
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+    .corner-tl { top: 4px; left: 6px; }
+    .corner-br { bottom: 4px; right: 6px; }
+
+    /* Inline Controls under speech box */
+    .speech-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .speech-controls-left, .speech-controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    /* Foreground Judge Desk & Interactive Draggable Gavel */
+    .judge-bench {
+      background: linear-gradient(180deg, var(--court-wood-mid) 0%, var(--court-wood-dark) 100%);
+      border-top: 4px solid var(--court-wood-light);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      position: relative;
+      z-index: 5;
+    }
+    .judge-bench.is-wobbling {
+      animation: desk-wobble 420ms steps(2, end);
+    }
+    @keyframes desk-wobble {
+      0% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(5px) rotate(-0.8deg); }
+      50% { transform: translateY(-2px) rotate(0.6deg); }
+      75% { transform: translateY(3px) rotate(-0.3deg); }
+      100% { transform: translateY(0) rotate(0deg); }
+    }
+
+    .gavel-station {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      position: relative;
+    }
+    .gavel-pad {
+      width: 112px;
+      height: 58px;
+      background: var(--surface-scrim-mid);
+      border: 2px dashed var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      user-select: none;
+      touch-action: none;
+    }
+    .gavel-draggable {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      position: relative;
+      z-index: 20;
+      transition: transform 80ms linear;
+    }
+    .gavel-draggable.is-dragging {
+      cursor: grabbing;
+    }
+    .gavel-bang-badge {
+      position: absolute;
+      top: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--error);
+      color: var(--on-error);
+      border: 2px solid var(--on-surface);
+      padding: 0.15rem 0.45rem;
+      font-family: var(--font-headline);
+      font-size: 0.7rem;
+      pointer-events: none;
+      display: none;
+    }
+    .gavel-bang-badge.is-visible {
+      display: block;
+      animation: bang-pop 450ms steps(2, end) forwards;
+    }
+    @keyframes bang-pop {
+      0% { transform: translateX(-50%) scale(0.7); opacity: 1; }
+      40% { transform: translateX(-50%) scale(1.25); opacity: 1; }
+      100% { transform: translateX(-50%) scale(1); opacity: 0; }
+    }
+
+    .gavel-hint {
+      font-family: var(--font-label);
+      font-size: 0.76rem;
+      color: var(--on-primary-container);
+      margin: 0;
+    }
+
+    /* ============================================================
+       HITL MODERATOR STEERING PANEL
+       ============================================================ */
+    .hitl-panel {
+      background: var(--surface-container);
+      border: 3px solid var(--primary);
+      box-shadow: var(--pixel-shadow);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .hitl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline);
+      padding-bottom: var(--space-xs);
+    }
+    .hitl-title {
+      font-family: var(--font-headline);
+      font-size: 0.75rem;
+      color: var(--primary);
+      margin: 0;
+    }
+    .hitl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .form-label {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+    .form-input, .form-select {
+      min-height: 44px;
+      padding: 0.5rem 2rem 0.5rem 0.75rem;
+      background: var(--background);
+      border: 2px solid var(--outline);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+    }
+    .form-input {
+      padding-right: 0.75rem;
+    }
+
+    /* ============================================================
+       MODALS & DRAWERS (INSPECTOR, TRANSCRIPT, SETTINGS)
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-scrim);
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+    }
+    .modal-panel {
+      width: 100%;
+      max-width: 900px;
+      max-height: 88vh;
+      background: var(--surface-container);
+      border: 3px solid var(--outline);
+      box-shadow: var(--pixel-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      background: var(--surface-container-low);
+      border-bottom: 2px solid var(--outline);
+      padding: var(--space-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .modal-title {
+      font-family: var(--font-headline);
+      font-size: 0.8rem;
+      color: var(--primary);
+      margin: 0;
+    }
+    .modal-body {
+      padding: var(--space-md);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: 2px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+    .tab-btn {
+      min-height: 40px;
+      padding: 0.4rem 0.75rem;
+      background: var(--surface-container-low);
+      border: 2px solid var(--outline-variant);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .code-well {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--tertiary);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+
+    .transcript-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .transcript-entry {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .transcript-entry.is-quoted {
+      border: 2px solid var(--primary);
+      background: var(--primary-container);
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .metric-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .metric-label {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+    }
+    .metric-value {
+      font-family: var(--font-label);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 0.15rem;
+    }
+
+    .inline-toast {
+      background: var(--surface-container-high);
+      border-left: 4px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 780px) {
+      .desks-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-md);
+      }
+      .vs-grid {
+        grid-template-columns: 1fr;
+      }
+      .vn-dialogue-zone {
+        grid-template-columns: 1fr;
+      }
+      .vn-portrait-frame {
+        flex-direction: row;
+        min-height: auto;
+      }
+      .evidence-card {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+      }
+    }
+    @media (max-width: 640px) {
+      .main-stage {
+        padding: var(--space-sm);
+      }
+      .trivia-ticker {
+        grid-template-columns: 1fr;
+      }
+      .stage-top-bar {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .team-banner.against {
+        justify-self: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HUD HEADER -->
+    <header class="hud-header">
+      <div class="hud-brand">
+        <div id="hud-owl-mini" aria-hidden="true"></div>
+        <div>
+          <h1 class="hud-title">ARGUE-AI: MULTI-AGENT COURTROOM ENGINE</h1>
+          <div class="hud-sub">
+            <span id="hud-mode-badge" class="status-pill">MODE: HMAS SIMULATOR</span>
+            <span id="hud-round-badge" class="status-pill">PHASE: BOOT</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="btn-pixel" onclick="openInspectorModal('orchestrator')">
+          <span>🤖 Multi-Agent Inspector</span>
+        </button>
+        <button type="button" class="btn-pixel" onclick="openTranscriptModal()">
+          <span>📜 Transcript (<span id="transcript-count">0</span>)</span>
+        </button>
+        <button type="button" class="btn-pixel" id="btn-audio-toggle" onclick="toggleMuteAudio()">
+          <span>🔊 Sound: ON</span>
+        </button>
+        <button type="button" class="btn-pixel" onclick="openSettingsModal()">
+          <span>⚙ Settings &amp; Info</span>
+        </button>
+        <button type="button" class="btn-pixel btn-danger" id="btn-new-case" onclick="handleNewCaseReset(this)">
+          <span>↺ New Case</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <!-- Global Inline Status Notice -->
+      <div id="global-notice" class="inline-toast hidden-phase" role="status" aria-live="polite">
+        <span id="global-notice-text"></span>
+        <button type="button" class="btn-pixel" style="min-height:32px;padding:0.2rem 0.5rem;" onclick="dismissNotice()">Dismiss</button>
+      </div>
+
+      <!-- ============================================================
+           PHASE 0: SPLASH SCREEN & ENGINE CREDITS
+           ============================================================ -->
+      <section id="phase-splash" class="splash-card" aria-label="Engine Splash Screen">
+        <div class="splash-bulb-overlay" aria-hidden="true"></div>
+
+        <div>
+          <div class="trivia-badge">HMAS VISUAL NOVEL DEBATE SYSTEM • RELEASE 1.0</div>
+          <h2 class="splash-title">ARGUE-AI MULTI-AGENT ENGINE</h2>
+          <p class="splash-subtitle">
+            Six epistemically distinct AI mascots clash across Team Blue (FOR) and Team Red (AGAINST) under your judicial gavel.
+          </p>
+        </div>
+
+        <div class="splash-silhouette-stage">
+          <div id="splash-court-svg" aria-hidden="true"></div>
+        </div>
+
+        <div class="trivia-ticker" aria-live="polite">
+          <div id="trivia-mascot-sprite" aria-hidden="true"></div>
+          <div>
+            <div class="trivia-badge" id="trivia-badge-name">DID YOU KNOW? — KURO</div>
+            <p class="trivia-text" id="trivia-fact-text">Loading courtroom lore…</p>
+          </div>
+          <div style="display:flex;gap:0.35rem;">
+            <button type="button" class="btn-pixel" aria-label="Previous mascot trivia" onclick="stepTrivia(-1)">◀</button>
+            <button type="button" class="btn-pixel" aria-label="Next mascot trivia" onclick="stepTrivia(1)">▶</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:center;">
+          <button type="button" class="btn-pixel btn-primary" id="btn-enter-court" onclick="enterCourtroomWithFlicker()">
+            ⚡ CLICK TO ENTER COURTROOM
+          </button>
+          <button type="button" class="btn-pixel" onclick="quickLaunchDemoDebate()">
+            ▶ Launch Instant Demo Hearing
+          </button>
+        </div>
+
+        <div class="credits-bar">
+          <span class="credits-label">Made with help of</span>
+          <div class="credits-badges">
+            <span class="engine-badge" id="badge-gemini">✦ Gemini Notebook</span>
+            <span class="engine-badge" id="badge-groq">⚡ Groq API Engine</span>
+            <span class="engine-badge" id="badge-openrouter">◈ OpenRouter Gateway</span>
+            <span class="engine-badge">🦉 Built-in HMAS Simulator</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           PHASE 1: ANTIQUE PARCHMENT CASE DOCKET ENTRY
+           ============================================================ -->
+      <section id="phase-docket" class="docket-stage hidden-phase" aria-label="Case Docket Entry">
+        <div class="parchment-docket">
+          <div class="docket-header">
+            <div>
+              <h2 class="docket-title">Antique Court Docket — Motion Filing</h2>
+              <div style="font-family:var(--font-label);font-size:0.76rem;color:var(--parchment-muted);">
+                High Bench of Multi-Agent Deliberation • Room 16-B
+              </div>
+            </div>
+            <div class="docket-meta">
+              <div>DOCKET NO: #AAI-2026-12</div>
+              <div>SITTING: 12 DEC 2026</div>
+            </div>
+          </div>
+
+          <label for="case-topic-input" class="docket-field-label">
+            Today&apos;s Debate Case (Type your motion below — watch the quill write &amp; erase):
+          </label>
+          <div class="docket-input-wrap">
+            <textarea
+              id="case-topic-input"
+              class="docket-textarea"
+              maxlength="220"
+              oninput="handleDocketInput(event)"
+              onkeydown="handleDocketKeydown(event)"
+            >Should India mandate 100% electric public buses in metro cities by 2030?</textarea>
+            <div id="quill-cursor-box" class="quill-anchor" aria-hidden="true"></div>
+          </div>
+          <div id="docket-validation-msg" style="font-family:var(--font-label);font-size:0.75rem;color:var(--wax-seal);margin-top:0.35rem;min-height:1.1rem;"></div>
+
+          <div style="margin-top:0.65rem;">
+            <span style="font-family:var(--font-label);font-size:0.72rem;font-weight:700;color:var(--parchment-muted);">
+              Quick Docket Presets:
+            </span>
+            <div class="preset-row">
+              <button type="button" class="btn-parchment-chip" onclick="selectPresetTopic(0)">EV Public Buses 2030</button>
+              <button type="button" class="btn-parchment-chip" onclick="selectPresetTopic(1)">AI in University Exams</button>
+              <button type="button" class="btn-parchment-chip" onclick="selectPresetTopic(2)">4-Day Corporate Workweek</button>
+              <button type="button" class="btn-parchment-chip" onclick="selectPresetTopic(3)">Right to Disconnect Law</button>
+            </div>
+          </div>
+
+          <div class="docket-footer">
+            <div style="font-family:var(--font-label);font-size:0.74rem;color:var(--parchment-muted);">
+              Team Blue (FOR): Ignis, Bunny, Master Shell<br>
+              Team Red (AGAINST): Kuro, Bubbles, Coo
+            </div>
+            <button type="button" class="wax-seal-btn" onclick="stampDocketAndStartVS()">
+              <span id="wax-seal-icon" aria-hidden="true"></span>
+              <span>STAMP WAX SEAL &amp; OPEN COURT</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           PHASE 2: VS MATCHUP GLARE
+           ============================================================ -->
+      <section id="phase-vs" class="vs-screen hidden-phase" aria-label="VS Matchup Glare">
+        <div style="text-align:center;">
+          <div class="trivia-badge">TIER 2 — VS MATCHUP GLARE</div>
+          <h2 id="vs-case-heading" style="font-family:var(--font-serif);font-size:1.55rem;margin:0.35rem 0 0;color:var(--on-surface);"></h2>
+        </div>
+
+        <div class="vs-grid">
+          <div class="vs-team-col team-for">
+            <h3 class="vs-banner-head" style="color:var(--team-for-text);">TEAM BLUE — FOR THE MOTION</h3>
+            <div id="vs-for-roster"></div>
+          </div>
+
+          <div class="vs-center-badge">VS</div>
+
+          <div class="vs-team-col team-against">
+            <h3 class="vs-banner-head" style="color:var(--team-against-text);">TEAM RED — AGAINST THE MOTION</h3>
+            <div id="vs-against-roster"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
+          <button type="button" class="btn-pixel" onclick="returnToDocket()">◀ Edit Case Docket</button>
+          <button type="button" class="btn-pixel btn-primary" onclick="commenceCourtHearing()">⚖️ COMMENCE COURT HEARING</button>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           PHASE 3: ACTIVE COURTROOM STAGE
+           ============================================================ -->
+      <section id="phase-court" class="hidden-phase" aria-label="Courtroom Debate Stage">
+        <div id="courtroom-wrapper" class="courtroom-wrapper">
+          <!-- Courtroom Backdrop + Desks -->
+          <div class="court-stage">
+            <div class="court-floor" aria-hidden="true"></div>
+
+            <div class="stage-top-bar">
+              <div class="team-banner for">TEAM BLUE • FOR</div>
+
+              <div class="centre-wall-cluster">
+                <div class="lamp-fixture" id="stage-lamp-svg" aria-hidden="true"></div>
+                <button
+                  type="button"
+                  id="secret-owl-btn"
+                  class="owl-frame-btn"
+                  onclick="triggerSecretOwlInspect()"
+                  title="Framed Wise Owl Portrait — Watches rate limits & consecutive interrupts"
+                >
+                  <div id="stage-owl-portrait" aria-hidden="true"></div>
+                  <span class="owl-caption" id="owl-status-label">OWL: CALM</span>
+                </button>
+              </div>
+
+              <div class="team-banner against">TEAM RED • AGAINST</div>
+            </div>
+
+            <!-- Case Motion Ribbon -->
+            <div style="position:relative;z-index:2;text-align:center;">
+              <span id="stage-case-ribbon" style="display:inline-block;background:var(--surface-scrim-strong);border:1px solid var(--primary);padding:0.25rem 0.75rem;font-family:var(--font-label);font-size:0.76rem;color:var(--on-primary-container);"></span>
+            </div>
+
+            <!-- Modular Left & Right U-Desks -->
+            <div class="desks-row">
+              <!-- Team Blue FOR Desk -->
+              <div class="u-desk-unit">
+                <div class="bench-mascots-row" id="bench-for-row"></div>
+                <div class="u-desk-wood for-desk">FOR BENCH • CLICK MASCOT TO SUMMON</div>
+              </div>
+
+              <!-- Team Red AGAINST Desk -->
+              <div class="u-desk-unit">
+                <div class="bench-mascots-row" id="bench-against-row"></div>
+                <div class="u-desk-wood against-desk">AGAINST BENCH • CLICK MASCOT TO SUMMON</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Evidence Citation Card (Tier 4 Anchor) -->
+          <div id="evidence-dock" class="evidence-dock hidden-phase">
+            <div class="evidence-card" role="region" aria-label="Floating Evidence Citation">
+              <span class="evidence-tag" id="evidence-tag-label">EVIDENCE • RAG</span>
+              <div>
+                <h3 class="evidence-title" id="evidence-title-text"></h3>
+                <p class="evidence-excerpt" id="evidence-excerpt-text"></p>
+              </div>
+              <button type="button" class="btn-pixel" style="min-height:36px;padding:0.25rem 0.55rem;" onclick="inspectLatestEvidence()">
+                Inspect Payload
+              </button>
+            </div>
+          </div>
+
+          <!-- Active VN Speech Bust & Bespoke Mascot Dialogue Box -->
+          <div class="vn-dialogue-zone">
+            <div class="vn-portrait-frame">
+              <div id="vn-bust-sprite" aria-hidden="true"></div>
+              <div class="vn-portrait-tier-label" id="vn-pose-caption">Tier 3 • Pose 1</div>
+            </div>
+
+            <div class="speech-box-shell">
+              <div id="active-speech-box" class="speech-box theme-ignis">
+                <div id="speech-ornament-layer" aria-hidden="true"></div>
+                <div class="speech-header-row">
+                  <span class="speech-speaker-name" id="speech-speaker-label">IGNIS (FOR • RATIONALLY POSITIVE)</span>
+                  <span class="speech-meta-badge" id="speech-turn-meta">TURN #1 • READY</span>
+                </div>
+                <p class="speech-text" id="speech-dialogue-text">Click &ldquo;Next Turn&rdquo; or summon any mascot on the benches above to begin.</p>
+              </div>
+
+              <!-- Inline Message Controls -->
+              <div class="speech-controls-bar">
+                <div class="speech-controls-left">
+                  <button type="button" class="btn-pixel btn-primary" id="btn-next-turn" onclick="advanceDebateTurn()">
+                    ⏭ Next Turn
+                  </button>
+                  <button type="button" class="btn-pixel" id="btn-regen-turn" onclick="regenerateCurrentTurn()">
+                    🔄 Regenerate
+                  </button>
+                  <button type="button" class="btn-pixel" id="btn-quote-respond" onclick="openQuoteRespondMode()">
+                    💬 Quote &amp; Respond
+                  </button>
+                  <button type="button" class="btn-pixel btn-danger" id="btn-interrupt-turn" onclick="interruptCurrentSpeaker()">
+                    ✋ Interrupt!
+                  </button>
+                </div>
+                <div class="speech-controls-right">
+                  <button type="button" class="btn-pixel" onclick="openHitlPanel()">
+                    ⚖️ Moderator Steering
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Foreground Wooden Judge Bench & Draggable Gavel -->
+          <div id="judge-bench" class="judge-bench">
+            <div class="gavel-station">
+              <div class="gavel-pad" id="gavel-pad-zone">
+                <div id="gavel-bang-badge" class="gavel-bang-badge">BANG!!</div>
+                <div
+                  id="gavel-draggable"
+                  class="gavel-draggable"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Draggable Judge Gavel — drag up and slam down or press Enter to slam"
+                  onkeydown="handleGavelKeydown(event)"
+                ></div>
+              </div>
+              <div>
+                <p class="gavel-hint">
+                  <strong>Judge&apos;s Gavel:</strong> Drag gavel high above the pad &amp; release to <strong>SLAM</strong>!
+                </p>
+                <div style="font-family:var(--font-label);font-size:0.7rem;color:var(--on-surface-variant);" id="gavel-state-label">
+                  State: Resting on Judge Bench • Consecutive Interrupts: 0
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn-pixel btn-danger" onclick="slamGavelPhysics(true)">
+                🔨 Slam Gavel Now
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Human-in-the-Loop (HITL) Moderator Steering Panel -->
+        <div id="hitl-panel" class="hitl-panel hidden-phase" style="margin-top:var(--space-md);" role="region" aria-label="Human-in-the-Loop Moderator Steering Panel">
+          <div class="hitl-header">
+            <h3 class="hitl-title">⚖️ HUMAN-IN-THE-LOOP (HITL) MODERATOR STEERING PANEL</h3>
+            <button type="button" class="btn-pixel" style="min-height:34px;padding:0.2rem 0.6rem;" onclick="closeHitlPanel()">✕ Close</button>
+          </div>
+
+          <div class="hitl-grid">
+            <div class="form-field">
+              <label for="hitl-target-agent" class="form-label">Target Agent to Direct</label>
+              <select id="hitl-target-agent" class="form-select">
+                <option value="ignis">Ignis — Dragon (FOR • Visionary Builder)</option>
+                <option value="bunny">Bunny — Pink Rabbit (FOR • Warm Empathy)</option>
+                <option value="shell">Master Shell — Tortoise (FOR • Calm Wisdom)</option>
+                <option value="kuro">Kuro — Black Cat (AGAINST • Flaw Finder)</option>
+                <option value="bubbles">Bubbles — Goldfish (AGAINST • Hot-Takes)</option>
+                <option value="coo">Coo — Pigeon (AGAINST • Pragmatic Auditor)</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="hitl-stance-select" class="form-label">Mandatory Stance Directive</label>
+              <select id="hitl-stance-select" class="form-select">
+                <option value="Counter">Counter (Refute targeted claim sharply)</option>
+                <option value="Concede">Concede (Acknowledge opposing merit, pivot)</option>
+                <option value="Disregard">Disregard (Dismiss premise as out-of-scope)</option>
+                <option value="Elaborate">Elaborate (Deepen with evidence &amp; detail)</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="hitl-quote-input" class="form-label">Quoted Claim / Judicial Note (Optional)</label>
+              <input id="hitl-quote-input" type="text" class="form-input" value="" />
+            </div>
+
+            <div class="form-field" style="justify-content:flex-end;">
+              <button type="button" class="btn-pixel btn-primary" onclick="executeHitlRuling()">
+                🔨 Issue Ruling &amp; Run Agent
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============================================================
+       MODAL 1: MULTI-AGENT ARCHITECTURE INSPECTOR
+       ============================================================ -->
+  <div id="modal-inspector" class="modal-backdrop hidden-phase" role="dialog" aria-modal="true" aria-labelledby="inspector-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="inspector-modal-title" class="modal-title">🤖 MULTI-AGENT ARCHITECTURE INSPECTOR (HMAS)</h2>
+        <button type="button" class="btn-pixel" style="min-height:36px;" onclick="closeAllModals()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-row">
+          <button type="button" class="tab-btn is-active" id="tab-btn-orchestrator" onclick="switchInspectorTab('orchestrator')">Supervisor Orchestrator</button>
+          <button type="button" class="tab-btn" id="tab-btn-schema" onclick="switchInspectorTab('schema')">Live JSON Contract</button>
+          <button type="button" class="tab-btn" id="tab-btn-prompts" onclick="switchInspectorTab('prompts')">System Prompts &amp; Constraints</button>
+          <button type="button" class="tab-btn" id="tab-btn-memory" onclick="switchInspectorTab('memory')">Memory &amp; Tool Payloads</button>
+        </div>
+
+        <div id="inspector-tab-orchestrator">
+          <div class="metrics-strip" id="inspector-metrics-grid"></div>
+          <div style="margin-top:var(--space-md);">
+            <div class="form-label" style="margin-bottom:0.35rem;">Live Orchestrator Graph State</div>
+            <pre id="inspector-orchestrator-json" class="code-well"></pre>
+          </div>
+        </div>
+
+        <div id="inspector-tab-schema" class="hidden-phase">
+          <div class="form-label" style="margin-bottom:0.35rem;">Active Turn Structured JSON Output Schema &amp; Payload</div>
+          <pre id="inspector-schema-json" class="code-well"></pre>
+        </div>
+
+        <div id="inspector-tab-prompts" class="hidden-phase">
+          <div class="form-field" style="max-width:340px;margin-bottom:var(--space-md);">
+            <label for="inspector-agent-select" class="form-label">Inspect Agent Persona Prompt</label>
+            <select id="inspector-agent-select" class="form-select" onchange="renderInspectorPromptView()">
+              <option value="kuro">Kuro — Black Cat (AGAINST)</option>
+              <option value="bunny">Bunny — Pink Rabbit (FOR)</option>
+              <option value="ignis">Ignis — Dragon (FOR)</option>
+              <option value="bubbles">Bubbles — Goldfish (AGAINST)</option>
+              <option value="shell">Master Shell — Tortoise (FOR)</option>
+              <option value="coo">Coo — Pigeon (AGAINST)</option>
+            </select>
+          </div>
+          <pre id="inspector-prompt-code" class="code-well"></pre>
+        </div>
+
+        <div id="inspector-tab-memory" class="hidden-phase">
+          <div class="form-label" style="margin-bottom:0.35rem;">Shared Episodic Memory &amp; Evidence RAG Tool Payloads</div>
+          <pre id="inspector-memory-json" class="code-well"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 2: TRANSCRIPT HISTORY & QUOTE-TO-RESPOND
+       ============================================================ -->
+  <div id="modal-transcript" class="modal-backdrop hidden-phase" role="dialog" aria-modal="true" aria-labelledby="transcript-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="transcript-modal-title" class="modal-title">📜 COURTROOM TRANSCRIPT &amp; CLAIM QUOTING</h2>
+        <div style="display:flex;gap:0.4rem;">
+          <button type="button" class="btn-pixel" style="min-height:36px;" onclick="exportTranscriptFile()">⬇ Export .TXT</button>
+          <button type="button" class="btn-pixel" style="min-height:36px;" onclick="closeAllModals()">✕ Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:0.86rem;color:var(--on-surface-variant);">
+          Select any past claim below to highlight it and force an opposing mascot to counter it directly via the HITL Steering Panel.
+        </p>
+        <div id="transcript-list-container" class="transcript-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 3: SETTINGS, BYOK API & ACADEMIC PROJECT BREAKDOWN
+       ============================================================ -->
+  <div id="modal-settings" class="modal-backdrop hidden-phase" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="settings-modal-title" class="modal-title">⚙ SETTINGS, BYOK API &amp; CS PROJECT INFO</h2>
+        <button type="button" class="btn-pixel" style="min-height:36px;" onclick="closeAllModals()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <!-- Audio & Visual Preferences -->
+        <div class="hitl-panel" style="border-color:var(--outline);">
+          <h3 class="hitl-title" style="color:var(--tertiary);">AUDIO &amp; DISPLAY CONTROLS</h3>
+          <div class="hitl-grid">
+            <div class="form-field">
+              <label for="slider-volume" class="form-label">Master Synth Volume (<span id="volume-pct-label">65</span>%)</label>
+              <input id="slider-volume" type="range" min="0" max="100" value="65" oninput="syncVolumeFromSlider(this.value)">
+            </div>
+            <div class="form-field">
+              <label for="input-volume" class="form-label">Volume Numeric (%)</label>
+              <input id="input-volume" type="number" min="0" max="100" value="65" class="form-input" oninput="syncVolumeFromNumber(this.value)">
+            </div>
+            <div class="form-field">
+              <label for="select-type-speed" class="form-label">Typewriter Cadence</label>
+              <select id="select-type-speed" class="form-select" onchange="updateDisplayPrefs()">
+                <option value="26">Fast (26ms/char)</option>
+                <option value="40" selected>Classic VN (40ms/char)</option>
+                <option value="62">Deliberate (62ms/char)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- BYOK API Configuration -->
+        <div class="hitl-panel" style="border-color:var(--primary);">
+          <h3 class="hitl-title">🔑 BRING-YOUR-OWN-KEY (BYOK) LIVE LLM ENGINE</h3>
+          <p style="margin:0;font-size:0.84rem;color:var(--on-surface-variant);">
+            Run on the built-in deterministic HMAS Multi-Agent Simulator, or supply your own Groq, OpenRouter, or Gemini API key. If an iframe sandbox restricts external network calls or hits rate limits, the Secret Wise Owl blinks and ArgueAI falls back cleanly to the simulator.
+          </p>
+          <div class="hitl-grid">
+            <div class="form-field">
+              <label for="byok-provider" class="form-label">Inference Provider</label>
+              <select id="byok-provider" class="form-select" onchange="onProviderChange()">
+                <option value="simulator">Built-in HMAS Simulator (Default)</option>
+                <option value="groq">Groq Cloud (BYOK)</option>
+                <option value="openrouter">OpenRouter (BYOK)</option>
+                <option value="gemini">Google Gemini (BYOK)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="byok-model" class="form-label">Model Identifier</label>
+              <input id="byok-model" type="text" class="form-input" value="llama-3.3-70b-versatile">
+            </div>
+            <div class="form-field">
+              <label for="byok-key" class="form-label">API Key (Stored in session only)</label>
+              <input id="byok-key" type="password" class="form-input" value="">
+            </div>
+            <div class="form-field">
+              <label for="byok-endpoint" class="form-label">Custom / Proxy Endpoint (Optional)</label>
+              <input id="byok-endpoint" type="text" class="form-input" value="">
+            </div>
+          </div>
+          <div style="font-family:var(--font-label);font-size:0.72rem;color:var(--on-surface-variant);">
+            Standard endpoints: Groq (api.groq.com/openai/v1/chat/completions) • OpenRouter (openrouter.ai/api/v1/chat/completions) • Gemini (generativelanguage.googleapis.com/v1beta/models)
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn-pixel btn-primary" onclick="saveByokSettings()">Save BYOK Config</button>
+            <button type="button" class="btn-pixel" onclick="clearByokKey()">Clear Key &amp; Use Simulator</button>
+            <span id="byok-status-msg" style="font-family:var(--font-label);font-size:0.76rem;color:var(--positive);"></span>
+          </div>
+        </div>
+
+        <!-- Academic 5th-Sem CS Project Breakdown -->
+        <div class="transcript-entry" style="border-color:var(--tertiary);">
+          <h3 class="hitl-title" style="color:var(--tertiary);margin-bottom:0.35rem;">🎓 5TH-SEMESTER CS PROJECT — TECHNICAL ARCHITECTURE</h3>
+          <p style="margin:0;font-size:0.86rem;color:var(--on-surface);">
+            <strong>Project:</strong> ArgueAI — Hierarchical Multi-Agent System (HMAS) Visual Novel Debate Engine.
+          </p>
+          <ul style="margin:0.35rem 0;padding-left:1.2rem;font-size:0.84rem;color:var(--on-surface-variant);line-height:1.55;">
+            <li><strong>HMAS Supervisor Orchestrator:</strong> Coordinates turn scheduling across 6 epistemically orthogonal agents (Rational, Emotional, Neutral × FOR/AGAINST) to prevent echo-chamber convergence.</li>
+            <li><strong>Structured JSON Contracts:</strong> Every turn enforces typed payloads (<code>speaker_id</code>, <code>pose_tier</code>, <code>stance_directive</code>, <code>target_claim_id</code>, <code>evidence_card</code>).</li>
+            <li><strong>HITL Interrupt-and-Steer Loop:</strong> Gavel physics interrupt active token streaming, freeze the speaker into Tier 3 Pose 4 Shocked Eyes, and inject human moderator rulings (<code>Concede</code>, <code>Counter</code>, <code>Disregard</code>, <code>Elaborate</code>).</li>
+            <li><strong>Source Repository (Plain Text):</strong> <code>github.com/argue-ai/multi-agent-courtroom-engine</code></li>
+          </ul>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="transcript-entry">
+          <h3 class="hitl-title" style="color:var(--on-surface-variant);margin-bottom:0.25rem;">⚠ DISCLAIMER &amp; FICTIONAL CHARACTER NOTICE</h3>
+          <p style="margin:0;font-size:0.82rem;color:var(--on-surface-variant);">
+            All six courtroom mascots (Kuro, Bunny, Ignis, Bubbles, Master Shell, Coo) and the Secret Wise Owl are fictional retro 16-bit AI personas created for educational multi-agent systems demonstration. Debate arguments and simulated evidence cards are illustrative analytical viewpoints and do not constitute legal, financial, or policy advice.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       1. MASCOT DEFINITIONS, ASSET REFERENCE SPECS & TRIVIA
+       ========================================================================= */
+    const MASCOT_DATA = {
+      ignis: {
+        id: `ignis`,
+        name: `Ignis`,
+        species: `Dragon`,
+        team: `for`,
+        teamLabel: `FOR (Team Blue)`,
+        style: `Rationally Positive (Visionary Builder)`,
+        themeClass: `theme-ignis`,
+        voiceType: `growl`,
+        accessories: `Blueprint scroll, gold monocle, midnight navy scales`,
+        poseDefault: `Pose 1: Blueprint Unfurl`,
+        poseInterrupted: `Pose 4: Interrupted Shocked Eyes (Smoke Puff)`,
+        poseCitation: `Pose 7: Pointing Blueprint Scroll Up`,
+        trivia: `Ignis refuses to debate any motion unless he can unroll at least one cyan-grid architectural blueprint. His gold monocle actually runs a miniature latency calculator.`,
+        systemPrompt: `ROLE: Ignis the Dragon (Team Blue - FOR).\nSTYLE: Rationally Positive, Visionary Builder & Architectural Strategist.\nCONSTRAINTS:\n- Focus on scalable systems, phased infrastructure, long-term ROI, and engineering feasibility.\n- Never resort to ad-hominem attacks; cite structural roadmaps.\n- Maintain confident, visionary cadence (max 2-3 punchy sentences).`
+      },
+      bunny: {
+        id: `bunny`,
+        name: `Bunny`,
+        species: `Pink Rabbit`,
+        team: `for`,
+        teamLabel: `FOR (Team Blue)`,
+        style: `Emotionally Positive (Warm Empathy)`,
+        themeClass: `theme-bunny`,
+        voiceType: `chirp`,
+        accessories: `Strawberry hairpin, spiral notepad, strawberry pen`,
+        poseDefault: `Pose 1: Cheerful Winking`,
+        poseInterrupted: `Pose 4: Interrupted Shocked Eyes (Flopped Ears)`,
+        poseCitation: `Pose 7: Pointing Strawberry Pen Up`,
+        trivia: `Bunny fills three spiral notebooks every hearing with citizen stories and doodles of strawberries. Her audio blips are affectionately nicknamed "pyo-pyo" chirps.`,
+        systemPrompt: `ROLE: Bunny the Pink Rabbit (Team Blue - FOR).\nSTYLE: Emotionally Positive, Warm Empathiser & Hopeful Impact Advocate.\nCONSTRAINTS:\n- Centre human dignity, lived everyday relief, accessibility, and community optimism.\n- Ground abstract policy in real people's mornings and families.\n- Keep tone warm, encouraging, and vivid (max 2-3 sentences).`
+      },
+      shell: {
+        id: `shell`,
+        name: `Master Shell`,
+        species: `Tortoise`,
+        team: `for`,
+        teamLabel: `FOR (Team Blue)`,
+        style: `Neutrally Positive (Calm Wisdom)`,
+        themeClass: `theme-shell`,
+        voiceType: `thump`,
+        accessories: `Half-moon reading glasses, ceramic teacup, carved mahogany shell`,
+        poseDefault: `Pose 1: Wise Tea Sip`,
+        poseInterrupted: `Pose 4: Interrupted Shocked Eyes (Retracted Neck)`,
+        poseCitation: `Pose 7: Raising Teacup Toward Source`,
+        trivia: `Master Shell has been sipping the exact same Assam blend since the 19th-century railway debates. When startled by the gavel, he tucks half-way into his carved mahogany shell.`,
+        systemPrompt: `ROLE: Master Shell the Tortoise (Team Blue - FOR).\nSTYLE: Neutrally Positive, Calm Historical Wisdom & Pragmatic Optimist.\nCONSTRAINTS:\n- Draw parallels to historical transitions (public transit, printing, digital public goods).\n- Acknowledge short-term friction calmly while affirming steady progress.\n- Speak unhurriedly and thoughtfully (max 2-3 sentences).`
+      },
+      kuro: {
+        id: `kuro`,
+        name: `Kuro`,
+        species: `Black Cat`,
+        team: `against`,
+        teamLabel: `AGAINST (Team Red)`,
+        style: `Rationally Negative (Flaw Finder)`,
+        themeClass: `theme-kuro`,
+        voiceType: `purr`,
+        accessories: `Yellow wire-rimmed glasses, cyan scarf, obsidian coat`,
+        poseDefault: `Pose 1: Skeptical Smirk`,
+        poseInterrupted: `Pose 4: Interrupted Shocked Eyes (Flat Ears)`,
+        poseCitation: `Pose 7: Pointing Paw Up with Cyan Spark`,
+        trivia: `Kuro adjusts his yellow wire-rimmed glasses every time someone ignores an edge case. His cyan scarf hides three colour-coded highlighters for spotting logical fallacies.`,
+        systemPrompt: `ROLE: Kuro the Black Cat (Team Red - AGAINST).\nSTYLE: Rationally Negative, Skeptical Analyst & Flaw Finder.\nCONSTRAINTS:\n- Expose hidden bottlenecks, perverse incentives, edge-case failures, and unverified assumptions.\n- Stay razor-sharp, logical, and slightly deadpan.\n- Never use emotional panic; dissect the flaw cleanly (max 2-3 sentences).`
+      },
+      bubbles: {
+        id: `bubbles`,
+        name: `Bubbles`,
+        species: `Goldfish`,
+        team: `against`,
+        teamLabel: `AGAINST (Team Red)`,
+        style: `Emotionally Negative (Anxious Hot-Takes)`,
+        themeClass: `theme-bubbles`,
+        voiceType: `bloop`,
+        accessories: `Cyan glass fishbowl, electric blue bow tie`,
+        poseDefault: `Pose 1: Dazed "Huuh?" Face`,
+        poseInterrupted: `Pose 4: Interrupted Shocked Eyes (Fin Face-Palm)`,
+        poseCitation: `Pose 7: Splashing Up Pointing Aqua Fin`,
+        trivia: `Bubbles delivers every reactive hot-take from inside a custom tempered cyan glass bowl. When the gavel slams, he splashes three centimetres of water onto Team Red's desk.`,
+        systemPrompt: `ROLE: Bubbles the Goldfish (Team Red - AGAINST).\nSTYLE: Emotionally Negative, Anxious Hot-Takes & Reactive Dissenter.\nCONSTRAINTS:\n- Voice immediate anxieties, worst-case everyday chaos, and reactive disbelief ("Huuh?! Wait—what?!").\n- Express stress over rushed timelines and unintended confusion.\n- Keep it expressive and punchy (max 2-3 sentences).`
+      },
+      coo: {
+        id: `coo`,
+        name: `Coo`,
+        species: `Pigeon`,
+        team: `against`,
+        teamLabel: `AGAINST (Team Red)`,
+        style: `Neutrally Negative (Pragmatic Observer)`,
+        themeClass: `theme-coo`,
+        voiceType: `coo`,
+        accessories: `Cyan auditor visor headset, steel clipboard, tapping pen`,
+        poseDefault: `Pose 1: Deadpan Clipboard Stare`,
+        poseInterrupted: `Pose 4: Interrupted Shocked Eyes (90-Deg Head Tilt)`,
+        poseCitation: `Pose 7: Pointing Auditor Pen Up`,
+        trivia: `Coo wears a cyan auditor headset visor synced to municipal budget spreadsheets. If interrupted mid-audit, he tilts his head exactly 90 degrees in stoic bewilderment.`,
+        systemPrompt: `ROLE: Coo the Pigeon (Team Red - AGAINST).\nSTYLE: Neutrally Negative, Pragmatic Auditor & Constraint Highlighter.\nCONSTRAINTS:\n- Focus strictly on compliance costs, maintenance budgets, staffing shortages, and enforcement metrics.\n- Maintain an unimpressed, matter-of-fact auditor tone.\n- Reference concrete constraints concisely (max 2-3 sentences).`
+      }
+    };
+
+    const TRIVIA_LIST = [
+      { id: `kuro`, title: `DID YOU KNOW? — KURO (BLACK CAT)`, text: MASCOT_DATA.kuro.trivia },
+      { id: `bunny`, title: `DID YOU KNOW? — BUNNY (PINK RABBIT)`, text: MASCOT_DATA.bunny.trivia },
+      { id: `ignis`, title: `DID YOU KNOW? — IGNIS (DRAGON)`, text: MASCOT_DATA.ignis.trivia },
+      { id: `bubbles`, title: `DID YOU KNOW? — BUBBLES (GOLDFISH)`, text: MASCOT_DATA.bubbles.trivia },
+      { id: `shell`, title: `DID YOU KNOW? — MASTER SHELL (TORTOISE)`, text: MASCOT_DATA.shell.trivia },
+      { id: `coo`, title: `DID YOU KNOW? — COO (PIGEON)`, text: MASCOT_DATA.coo.trivia },
+      { id: `owl`, title: `SECRET EASTER EGG — THE WISE OWL`, text: `The framed Owl portrait on the back courtroom wall silently watches every debate. Interrupt 3+ times consecutively or trigger an offline/rate-limit event to watch it blink!` }
+    ];
+
+    const PRESET_TOPICS = [
+      `Should India mandate 100% electric public buses in metro cities by 2030?`,
+      `Should generative AI tools be permitted in university examinations?`,
+      `Should a four-day workweek become the standard corporate policy?`,
+      `Should employees have a statutory Right to Disconnect after working hours?`
+    ];
+
+    /* =========================================================================
+       2. GLOBAL APPLICATION STATE
+       ========================================================================= */
+    const appState = {
+      phase: `splash`, // splash | docket | vs | court
+      topic: PRESET_TOPICS[0],
+      round: 1,
+      activeAgentId: `ignis`,
+      activePose: `default`, // default | interrupted | citation
+      isShockedBench: false,
+      interruptStreak: 0,
+      owlAlertReason: `OWL: CALM`,
+      turns: [],
+      quotedClaimId: null,
+      triviaIndex: 0,
+      isTyping: false,
+      typingTimer: null,
+      triviaTimer: null,
+      settings: {
+        muted: false,
+        volume: 65,
+        typeSpeed: 40,
+        provider: `simulator`, // simulator | groq | openrouter | gemini
+        model: `llama-3.3-70b-versatile`,
+        apiKey: ``,
+        endpoint: ``
+      }
+    };
+
+    /* =========================================================================
+       3. 16-BIT PIXEL ART SVG SPRITE RENDERER (ZERO INLINE HEX IN HTML/CSS)
+       ========================================================================= */
+    const PAL = {
+      outline: `#0b0e17`,
+      white: `#ffffff`,
+      cream: `#f5eedc`,
+      navy: `#122047`,
+      navyLight: `#243b7a`,
+      gold: `#dfaa5b`,
+      goldBright: `#fde047`,
+      cyan: `#22d3ee`,
+      cyanDeep: `#0891b2`,
+      pink: `#f9a8d4`,
+      pinkDark: `#db2777`,
+      strawberry: `#ef4444`,
+      leaf: `#22c55e`,
+      obsidian: `#1b1d26`,
+      charcoal: `#333745`,
+      yellow: `#facc15`,
+      amber: `#fb923c`,
+      amberDeep: `#ea580c`,
+      blueBow: `#3b82f6`,
+      sage: `#4d7c5b`,
+      sageLight: `#84a98c`,
+      oak: `#6d4423`,
+      oakDark: `#462a14`,
+      slate: `#64748b`,
+      slateLight: `#94a3b8`,
+      slateDark: `#334155`,
+      owlBrown: `#8c6239`,
+      owlCream: `#e7d8b9`
+    };
+
+    function px(x, y, w, h, fill) {
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+    }
+
+    function buildSpriteSvg(mascotId, tier, pose, sizePx) {
+      // tier: 1 (bench), 2 (vs), 3 (bust), 4 (citation)
+      // pose: 'default' | 'presenting' | 'shocked' | 'interrupted' | 'citation'
+      const isShock = pose === `shocked` || pose === `interrupted`;
+      const isPointUp = tier === 4 || pose === `citation`;
+      let rects = ``;
+
+      if (mascotId === `owl`) {
+        // 24x24 Framed Wise Owl
+        rects += px(2, 2, 20, 20, PAL.oakDark);
+        rects += px(4, 4, 16, 16, PAL.navy);
+        rects += px(7, 6, 10, 12, PAL.owlBrown);
+        rects += px(8, 12, 8, 6, PAL.owlCream);
+        rects += px(6, 5, 3, 2, PAL.owlBrown);
+        rects += px(15, 5, 3, 2, PAL.owlBrown);
+        if (pose === `blinking`) {
+          rects += px(8, 9, 3, 1, PAL.goldBright);
+          rects += px(13, 9, 3, 1, PAL.goldBright);
+        } else {
+          rects += px(8, 8, 3, 3, PAL.goldBright) + px(9, 9, 1, 1, PAL.outline);
+          rects += px(13, 8, 3, 3, PAL.goldBright) + px(14, 9, 1, 1, PAL.outline);
+        }
+        rects += px(11, 11, 2, 2, PAL.amber);
+        return `<svg class="pixel-svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+      }
+
+      // 32x32 Grid for all 6 Mascots
+      const bobY = pose === `presenting` ? -2 : 0;
+
+      if (mascotId === `kuro`) {
+        // Black Cat: yellow glasses, cyan scarf, obsidian coat
+        rects += px(7, 5 + bobY, 4, 5, PAL.obsidian); // Left ear
+        rects += px(21, 5 + bobY, 4, 5, PAL.obsidian); // Right ear
+        if (isShock) {
+          rects += px(5, 8 + bobY, 5, 3, PAL.obsidian); // Flat ears
+          rects += px(22, 8 + bobY, 5, 3, PAL.obsidian);
+        }
+        rects += px(8, 8 + bobY, 16, 13, PAL.obsidian); // Head
+        rects += px(9, 21 + bobY, 14, 9, PAL.charcoal); // Torso
+        rects += px(8, 19 + bobY, 16, 4, PAL.cyan); // Cyan scarf
+        rects += px(18, 22 + bobY, 4, 6, PAL.cyanDeep); // Scarf tail
+        if (isShock) {
+          // Huge shocked eyes
+          rects += px(9, 11 + bobY, 5, 5, PAL.white) + px(11, 13 + bobY, 2, 2, PAL.outline);
+          rects += px(18, 11 + bobY, 5, 5, PAL.white) + px(20, 13 + bobY, 2, 2, PAL.outline);
+        } else {
+          // Yellow wire glasses + sharp eyes
+          rects += px(9, 12 + bobY, 5, 4, PAL.yellow) + px(10, 13 + bobY, 3, 2, PAL.white) + px(12, 13 + bobY, 1, 2, PAL.outline);
+          rects += px(18, 12 + bobY, 5, 4, PAL.yellow) + px(19, 13 + bobY, 3, 2, PAL.white) + px(21, 13 + bobY, 1, 2, PAL.outline);
+          rects += px(14, 13 + bobY, 4, 1, PAL.yellow);
+        }
+        rects += px(15, 16 + bobY, 2, 1, PAL.pink); // Nose
+        if (isPointUp) {
+          rects += px(24, 6, 4, 12, PAL.obsidian) + px(24, 4, 4, 3, PAL.cyan);
+        } else if (tier >= 3) {
+          rects += px(6, 15 + bobY, 3, 5, PAL.charcoal); // Paw adjusting glasses
+        }
+      } else if (mascotId === `bunny`) {
+        // Pink Rabbit: long ears, strawberry hairpin, spiral notepad
+        if (isShock) {
+          rects += px(3, 9 + bobY, 7, 3, PAL.pink); // Flopped ears
+          rects += px(22, 9 + bobY, 7, 3, PAL.pink);
+        } else {
+          rects += px(9, 2 + bobY, 4, 9, PAL.pink) + px(10, 4 + bobY, 2, 6, PAL.pinkDark);
+          rects += px(19, 2 + bobY, 4, 9, PAL.pink) + px(20, 4 + bobY, 2, 6, PAL.pinkDark);
+        }
+        // Strawberry hairpin
+        rects += px(19, 8 + bobY, 4, 3, PAL.strawberry) + px(20, 7 + bobY, 2, 1, PAL.leaf);
+        rects += px(8, 10 + bobY, 16, 11, PAL.pink); // Head
+        rects += px(9, 21 + bobY, 14, 9, PAL.cream); // Outfit
+        if (isShock) {
+          rects += px(10, 12 + bobY, 5, 5, PAL.white) + px(12, 14 + bobY, 2, 2, PAL.outline);
+          rects += px(17, 12 + bobY, 5, 5, PAL.white) + px(19, 14 + bobY, 2, 2, PAL.outline);
+        } else {
+          rects += px(10, 14 + bobY, 3, 3, PAL.outline) + px(11, 14 + bobY, 1, 1, PAL.white);
+          rects += px(18, 15 + bobY, 4, 1, PAL.outline); // Wink
+        }
+        rects += px(15, 17 + bobY, 2, 1, PAL.pinkDark);
+        if (tier >= 3) {
+          rects += px(6, 22 + bobY, 7, 7, PAL.white) + px(6, 22 + bobY, 7, 1, PAL.pinkDark); // Notepad
+        }
+        if (isPointUp) {
+          rects += px(25, 4, 2, 14, PAL.strawberry) + px(24, 3, 4, 2, PAL.leaf); // Strawberry pen up
+        }
+      } else if (mascotId === `ignis`) {
+        // Dragon: midnight navy, gold horns & monocle, blueprint scroll
+        rects += px(7, 4 + bobY, 3, 5, PAL.gold); // Horns
+        rects += px(22, 4 + bobY, 3, 5, PAL.gold);
+        rects += px(8, 8 + bobY, 16, 12, PAL.navy); // Head
+        rects += px(10, 15 + bobY, 12, 5, PAL.navyLight); // Snout
+        rects += px(7, 20 + bobY, 18, 10, PAL.navy); // Shoulders/wings
+        rects += px(12, 21 + bobY, 8, 9, PAL.gold); // Chest plate
+        if (isShock) {
+          rects += px(9, 10 + bobY, 5, 5, PAL.white) + px(11, 12 + bobY, 2, 2, PAL.outline);
+          rects += px(18, 10 + bobY, 5, 5, PAL.white) + px(20, 12 + bobY, 2, 2, PAL.outline);
+          rects += px(5, 14 + bobY, 3, 2, PAL.slateLight); // Smoke puff
+        } else {
+          rects += px(10, 11 + bobY, 3, 3, PAL.amber) + px(11, 12 + bobY, 1, 1, PAL.outline);
+          rects += px(18, 10 + bobY, 5, 5, PAL.goldBright) + px(19, 11 + bobY, 3, 3, PAL.cyan); // Gold monocle
+        }
+        if (isPointUp) {
+          rects += px(24, 4, 5, 15, PAL.cyan) + px(25, 6, 3, 11, PAL.white); // Blueprint up
+        } else if (tier >= 3) {
+          rects += px(5, 22 + bobY, 10, 5, PAL.cyanDeep) + px(6, 23 + bobY, 8, 3, PAL.white); // Blueprint scroll
+        }
+      } else if (mascotId === `bubbles`) {
+        // Goldfish in cyan glass bowl + blue bow tie
+        rects += px(5, 6 + bobY, 22, 22, PAL.cyanDeep); // Outer bowl rim
+        rects += px(6, 8 + bobY, 20, 19, PAL.cyan); // Water
+        rects += px(10, 11 + bobY, 12, 10, PAL.amber); // Fish body
+        rects += px(7, 13 + bobY, 4, 6, PAL.amberDeep); // Tail fin
+        rects += px(13, 22 + bobY, 6, 3, PAL.blueBow); // Electric blue bow tie
+        if (isShock) {
+          rects += px(11, 12 + bobY, 5, 5, PAL.white) + px(13, 14 + bobY, 2, 2, PAL.outline);
+          rects += px(17, 12 + bobY, 5, 5, PAL.white) + px(19, 14 + bobY, 2, 2, PAL.outline);
+          rects += px(18, 16 + bobY, 4, 4, PAL.cyanDeep); // Fin face-palm
+        } else {
+          rects += px(12, 13 + bobY, 3, 3, PAL.white) + px(13, 14 + bobY, 1, 1, PAL.outline);
+          rects += px(18, 13 + bobY, 3, 3, PAL.white) + px(19, 14 + bobY, 1, 1, PAL.outline);
+          rects += px(15, 18 + bobY, 2, 2, PAL.outline); // Dazed 'Huuh?' O mouth
+        }
+        if (isPointUp) {
+          rects += px(23, 3, 4, 10, PAL.amber) + px(22, 2, 6, 3, PAL.cyan); // Splashing up
+        }
+      } else if (mascotId === `shell`) {
+        // Tortoise: mahogany carved shell, sage skin, half-moon glasses, teacup
+        rects += px(12, 17 + bobY, 15, 13, PAL.oak); // Carved shell
+        rects += px(14, 19 + bobY, 11, 9, PAL.oakDark);
+        rects += px(6, 10 + bobY, 11, 10, PAL.sage); // Head
+        rects += px(9, 19 + bobY, 5, 9, PAL.sageLight); // Neck
+        if (isShock) {
+          rects += px(7, 12 + bobY, 4, 4, PAL.white) + px(8, 13 + bobY, 2, 2, PAL.outline);
+          rects += px(12, 12 + bobY, 4, 4, PAL.white) + px(13, 13 + bobY, 2, 2, PAL.outline);
+        } else {
+          // Half-moon reading glasses
+          rects += px(7, 13 + bobY, 4, 3, PAL.white) + px(7, 15 + bobY, 4, 1, PAL.gold);
+          rects += px(12, 13 + bobY, 4, 3, PAL.white) + px(12, 15 + bobY, 4, 1, PAL.gold);
+          rects += px(9, 14 + bobY, 1, 1, PAL.outline) + px(14, 14 + bobY, 1, 1, PAL.outline);
+        }
+        if (isPointUp) {
+          rects += px(2, 6, 6, 5, PAL.cream) + px(4, 3, 2, 2, PAL.white); // Raising teacup
+        } else if (tier >= 3) {
+          rects += px(2, 22 + bobY, 6, 5, PAL.cream) + px(4, 19 + bobY, 2, 2, PAL.white);
+        }
+      } else if (mascotId === `coo`) {
+        // Pigeon: slate gray feathers, cyan auditor visor headset, clipboard
+        const tilt = isShock ? ` transform="rotate(-18 16 16)"` : ``;
+        let inner = ``;
+        inner += px(10, 6 + bobY, 11, 10, PAL.slate); // Head
+        inner += px(8, 16 + bobY, 16, 14, PAL.slateDark); // Body
+        inner += px(10, 17 + bobY, 12, 4, PAL.sageLight); // Iridescent neck band
+        inner += px(7, 11 + bobY, 4, 2, PAL.yellow); // Beak
+        if (isShock) {
+          inner += px(10, 8 + bobY, 4, 4, PAL.white) + px(11, 9 + bobY, 2, 2, PAL.outline);
+          inner += px(15, 8 + bobY, 4, 4, PAL.white) + px(16, 9 + bobY, 2, 2, PAL.outline);
+        } else {
+          // Cyan auditor visor headset
+          inner += px(8, 8 + bobY, 12, 3, PAL.cyan) + px(19, 8 + bobY, 3, 5, PAL.slateDark);
+          inner += px(11, 9 + bobY, 2, 2, PAL.outline);
+        }
+        if (tier >= 3) {
+          inner += px(20, 19 + bobY, 8, 9, PAL.oak) + px(21, 20 + bobY, 6, 7, PAL.white); // Clipboard
+        }
+        if (isPointUp) {
+          inner += px(25, 4, 2, 13, PAL.cyan); // Pointing pen up
+        }
+        rects += `<g${tilt}>${inner}</g>`;
+      }
+
+      return `<svg class="pixel-svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+    }
+
+    function renderStaticPixelAssets() {
+      // HUD mini owl
+      const hudOwl = document.getElementById(`hud-owl-mini`);
+      if (hudOwl) hudOwl.innerHTML = buildSpriteSvg(`owl`, 1, `calm`, 36);
+
+      // Splash Courtroom Silhouette SVG
+      const splashSvg = document.getElementById(`splash-court-svg`);
+      if (splashSvg) {
+        splashSvg.innerHTML = `
+          <svg class="pixel-svg" width="100%" height="148" viewBox="0 0 160 44" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="0" y="0" width="160" height="32" fill="#0b1120"/>
+            <rect x="0" y="32" width="160" height="12" fill="#060913"/>
+            <rect x="78" y="0" width="4" height="7" fill="#384d73"/>
+            <rect x="74" y="7" width="12" height="4" fill="#dfaa5b"/>
+            <rect x="73" y="13" width="14" height="14" fill="#17243c" stroke="#384d73" stroke-width="1"/>
+            <rect x="77" y="17" width="6" height="6" fill="#0a101d"/>
+            <rect x="8" y="25" width="52" height="10" fill="#17243c"/>
+            <rect x="100" y="25" width="52" height="10" fill="#17243c"/>
+            <rect x="14" y="18" width="8" height="7" fill="#243b7a"/>
+            <rect x="30" y="17" width="8" height="8" fill="#58151c"/>
+            <rect x="46" y="19" width="8" height="6" fill="#1e3a2c"/>
+            <rect x="106" y="18" width="8" height="7" fill="#1b1d26"/>
+            <rect x="122" y="18" width="8" height="7" fill="#0891b2"/>
+            <rect x="138" y="18" width="8" height="7" fill="#334155"/>
+          </svg>
+        `;
+      }
+
+      // Quill Pen SVG
+      const quillBox = document.getElementById(`quill-cursor-box`);
+      if (quillBox) {
+        quillBox.innerHTML = `
+          <svg class="pixel-svg" width="40" height="40" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="13" y="2" width="4" height="4" fill="#f5eedc"/>
+            <rect x="10" y="5" width="5" height="4" fill="#dfaa5b"/>
+            <rect x="7" y="8" width="5" height="4" fill="#f5eedc"/>
+            <rect x="5" y="11" width="4" height="4" fill="#c9ae79"/>
+            <rect x="3" y="14" width="3" height="3" fill="#2a1a0c"/>
+            <rect x="2" y="17" width="2" height="2" fill="#b91c1c"/>
+          </svg>
+        `;
+      }
+
+      // Wax Seal SVG
+      const waxBox = document.getElementById(`wax-seal-icon`);
+      if (waxBox) {
+        waxBox.innerHTML = `
+          <svg class="pixel-svg" width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="3" y="2" width="10" height="12" fill="#ef4444"/>
+            <rect x="2" y="4" width="12" height="8" fill="#ef4444"/>
+            <rect x="4" y="4" width="8" height="8" fill="#7f1d1d"/>
+            <rect x="6" y="6" width="4" height="4" fill="#dfaa5b"/>
+          </svg>
+        `;
+      }
+
+      // Overhead Lamp SVG
+      const lampEl = document.getElementById(`stage-lamp-svg`);
+      if (lampEl) {
+        lampEl.innerHTML = `
+          <svg class="pixel-svg" width="56" height="32" viewBox="0 0 28 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="13" y="0" width="2" height="6" fill="#341d0d"/>
+            <rect x="8" y="6" width="12" height="4" fill="#dfaa5b"/>
+            <rect x="6" y="10" width="16" height="2" fill="#6d4423"/>
+            <rect x="11" y="12" width="6" height="4" fill="#ffe49c"/>
+          </svg>
+        `;
+      }
+
+      // Gavel SVG
+      const gavelEl = document.getElementById(`gavel-draggable`);
+      if (gavelEl) {
+        gavelEl.innerHTML = `
+          <svg class="pixel-svg" width="68" height="46" viewBox="0 0 28 20" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="4" y="3" width="12" height="7" fill="#7c4d2b"/>
+            <rect x="3" y="4" width="2" height="5" fill="#dfaa5b"/>
+            <rect x="15" y="4" width="2" height="5" fill="#dfaa5b"/>
+            <rect x="9" y="10" width="3" height="8" fill="#59341a"/>
+            <rect x="12" y="14" width="13" height="3" fill="#7c4d2b"/>
+          </svg>
+        `;
+      }
+    }
+
+    /* =========================================================================
+       4. WEB AUDIO RETRO 16-BIT SYNTHESIZER (NO EXTERNAL AUDIO URLs)
+       ========================================================================= */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (appState.settings.muted || appState.settings.volume <= 0) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === `suspended`) {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, durationSec, type, gainScale) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const master = (appState.settings.volume / 100) * (gainScale || 0.12);
+      osc.type = type || `square`;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(master, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + durationSec);
+    }
+
+    function playMascotBlip(mascotId) {
+      const m = MASCOT_DATA[mascotId];
+      if (!m) return;
+      const jitter = (Math.random() - 0.5) * 40;
+      if (m.voiceType === `purr`) {
+        playTone(155 + jitter * 0.4, 0.05, `sawtooth`, 0.09);
+      } else if (m.voiceType === `chirp`) {
+        playTone(690 + jitter, 0.045, `triangle`, 0.11);
+      } else if (m.voiceType === `growl`) {
+        playTone(112 + jitter * 0.25, 0.065, `sawtooth`, 0.11);
+      } else if (m.voiceType === `bloop`) {
+        playTone(460 + Math.random() * 240, 0.05, `sine`, 0.12);
+      } else if (m.voiceType === `thump`) {
+        playTone(135 + jitter * 0.2, 0.06, `triangle`, 0.12);
+      } else {
+        playTone(320, 0.04, `square`, 0.07);
+      }
+    }
+
+    function playQuillSound(isErase) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      if (isErase) {
+        playTone(540, 0.05, `sine`, 0.07);
+        setTimeout(() => playTone(380, 0.06, `sine`, 0.06), 35);
+      } else {
+        playTone(980 + Math.random() * 260, 0.025, `triangle`, 0.05);
+      }
+    }
+
+    function playBulbFlickerSound() {
+      playTone(220, 0.05, `square`, 0.08);
+      setTimeout(() => playTone(260, 0.05, `square`, 0.09), 260);
+      setTimeout(() => playTone(440, 0.18, `triangle`, 0.12), 540);
+    }
+
+    function playGavelBangSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const master = (appState.settings.volume / 100) * 0.35;
+
+      // Low wood impact thump
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = `triangle`;
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+      gain.gain.setValueAtTime(master, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+
+      // Crisp crack transient
+      playTone(520, 0.04, `square`, 0.15);
+    }
+
+    /* =========================================================================
+       5. SPLASH TRIVIA & PHASE TRANSITIONS
+       ========================================================================= */
+    function renderTriviaTicker() {
+      const item = TRIVIA_LIST[appState.triviaIndex % TRIVIA_LIST.length];
+      const badgeEl = document.getElementById(`trivia-badge-name`);
+      const textEl = document.getElementById(`trivia-fact-text`);
+      const spriteEl = document.getElementById(`trivia-mascot-sprite`);
+      if (badgeEl) badgeEl.textContent = item.title;
+      if (textEl) textEl.textContent = item.text;
+      if (spriteEl) spriteEl.innerHTML = buildSpriteSvg(item.id, 3, `default`, 64);
+    }
+
+    function stepTrivia(delta) {
+      appState.triviaIndex = (appState.triviaIndex + delta + TRIVIA_LIST.length) % TRIVIA_LIST.length;
+      renderTriviaTicker();
+    }
+
+    function switchPhase(nextPhase) {
+      appState.phase = nextPhase;
+      const phases = [`splash`, `docket`, `vs`, `court`];
+      phases.forEach((p) => {
+        const el = document.getElementById(`phase-${p}`);
+        if (el) el.classList.toggle(`hidden-phase`, p !== nextPhase);
+      });
+      const badge = document.getElementById(`hud-round-badge`);
+      if (badge) {
+        if (nextPhase === `splash`) badge.textContent = `PHASE: BOOT`;
+        else if (nextPhase === `docket`) badge.textContent = `PHASE: DOCKET`;
+        else if (nextPhase === `vs`) badge.textContent = `PHASE: VS GLARE`;
+        else badge.textContent = `ROUND ${appState.round} • TURNS: ${appState.turns.length}`;
+      }
+      persistAppState();
+    }
+
+    function enterCourtroomWithFlicker() {
+      const card = document.getElementById(`phase-splash`);
+      const btn = document.getElementById(`btn-enter-court`);
+      if (btn) btn.disabled = true;
+      playBulbFlickerSound();
+      if (card) card.classList.add(`is-flickering`);
+      setTimeout(() => {
+        if (card) card.classList.remove(`is-flickering`);
+        if (btn) btn.disabled = false;
+        switchPhase(`docket`);
+      }, 920);
+    }
+
+    function quickLaunchDemoDebate() {
+      appState.topic = PRESET_TOPICS[0];
+      const input = document.getElementById(`case-topic-input`);
+      if (input) input.value = appState.topic;
+      commenceCourtHearing();
+    }
+
+    /* =========================================================================
+       6. CASE DOCKET, QUILL CURSOR & VS MATCHUP GLARE
+       ========================================================================= */
+    function triggerQuillAnim(isErase) {
+      const quill = document.getElementById(`quill-cursor-box`);
+      if (!quill) return;
+      quill.classList.remove(`is-writing`, `is-erasing`);
+      void quill.offsetWidth;
+      quill.classList.add(isErase ? `is-erasing` : `is-writing`);
+      playQuillSound(isErase);
+      clearTimeout(quill._stopTimer);
+      quill._stopTimer = setTimeout(() => {
+        quill.classList.remove(`is-writing`, `is-erasing`);
+      }, 240);
+    }
+
+    function handleDocketInput(ev) {
+      const isDelete = ev && ev.inputType && ev.inputType.indexOf(`delete`) !== -1;
+      triggerQuillAnim(isDelete);
+      const valEl = document.getElementById(`docket-validation-msg`);
+      if (valEl) valEl.textContent = ``;
+    }
+
+    function handleDocketKeydown(ev) {
+      if (ev && (ev.key === `Backspace` || ev.key === `Delete`)) {
+        triggerQuillAnim(true);
+      }
+    }
+
+    function selectPresetTopic(idx) {
+      const topic = PRESET_TOPICS[idx] || PRESET_TOPICS[0];
+      const input = document.getElementById(`case-topic-input`);
+      if (input) {
+        input.value = topic;
+        input.focus();
+      }
+      triggerQuillAnim(false);
+    }
+
+    function stampDocketAndStartVS() {
+      const input = document.getElementById(`case-topic-input`);
+      const valEl = document.getElementById(`docket-validation-msg`);
+      const text = input ? input.value.trim() : ``;
+      if (text.length < 10) {
+        if (valEl) valEl.textContent = `Please enter at least 10 characters for Today's Debate Case before stamping.`;
+        return;
+      }
+      appState.topic = text;
+      appState.turns = [];
+      appState.round = 1;
+      appState.interruptStreak = 0;
+      playGavelBangSound();
+      renderVsMatchup();
+      switchPhase(`vs`);
+    }
+
+    function returnToDocket() {
+      switchPhase(`docket`);
+    }
+
+    function renderVsMatchup() {
+      const head = document.getElementById(`vs-case-heading`);
+      if (head) head.textContent = `"${appState.topic}"`;
+
+      const forIds = [`ignis`, `bunny`, `shell`];
+      const againstIds = [`kuro`, `bubbles`, `coo`];
+
+      function buildCol(ids) {
+        return ids.map((id) => {
+          const m = MASCOT_DATA[id];
+          return `
+            <div class="vs-fighter-card">
+              ${buildSpriteSvg(id, 2, `default`, 56)}
+              <div>
+                <div style="font-family:var(--font-headline);font-size:0.68rem;color:var(--on-surface);">${m.name} (${m.species})</div>
+                <div style="font-family:var(--font-label);font-size:0.72rem;color:var(--on-surface-variant);">${m.style}</div>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      const forCol = document.getElementById(`vs-for-roster`);
+      const agCol = document.getElementById(`vs-against-roster`);
+      if (forCol) forCol.innerHTML = buildCol(forIds);
+      if (agCol) agCol.innerHTML = buildCol(againstIds);
+    }
+
+    function commenceCourtHearing() {
+      switchPhase(`court`);
+      renderCourtroomStage();
+      if (appState.turns.length === 0) {
+        runAgentTurn(`ignis`, `Elaborate`, null);
+      } else {
+        renderActiveTurnUI(appState.turns[appState.turns.length - 1], false);
+      }
+    }
+
+    /* =========================================================================
+       7. COURTROOM STAGE RENDERING (BENCHES, PORTRAITS, SECRET OWL)
+       ========================================================================= */
+    function renderCourtroomStage() {
+      const ribbon = document.getElementById(`stage-case-ribbon`);
+      if (ribbon) ribbon.textContent = `MOTION: ${appState.topic}`;
+
+      const owlBox = document.getElementById(`stage-owl-portrait`);
+      const owlBtn = document.getElementById(`secret-owl-btn`);
+      const owlLabel = document.getElementById(`owl-status-label`);
+      const isOwlBlinking = appState.interruptStreak >= 3 || appState.owlAlertReason.indexOf(`RATE`) !== -1 || appState.owlAlertReason.indexOf(`OFFLINE`) !== -1;
+      if (owlBox) owlBox.innerHTML = buildSpriteSvg(`owl`, 1, isOwlBlinking ? `blinking` : `calm`, 40);
+      if (owlBtn) owlBtn.classList.toggle(`is-blinking`, isOwlBlinking);
+      if (owlLabel) owlLabel.textContent = appState.owlAlertReason;
+
+      renderBenchRow(`bench-for-row`, [`ignis`, `bunny`, `shell`]);
+      renderBenchRow(`bench-against-row`, [`kuro`, `bubbles`, `coo`]);
+      updateBadgeCounters();
+    }
+
+    function renderBenchRow(containerId, ids) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = ids.map((id) => {
+        const m = MASCOT_DATA[id];
+        const isActive = appState.activeAgentId === id;
+        const pose = appState.isShockedBench ? `shocked` : (isActive ? `presenting` : `default`);
+        return `
+          <button
+            type="button"
+            class="bench-slot ${isActive ? `is-active` : ``}"
+            onclick="summonMascot('${id}')"
+            title="Summon ${m.name} (${m.style})"
+          >
+            <span class="bench-slot-tag">${m.name}</span>
+            ${buildSpriteSvg(id, 1, pose, 62)}
+          </button>
+        `;
+      }).join(``);
+    }
+
+    function summonMascot(agentId) {
+      appState.isShockedBench = false;
+      appState.interruptStreak = 0;
+      appState.owlAlertReason = appState.settings.provider === `simulator` ? `OWL: SIMULATOR` : `OWL: CALM`;
+      runAgentTurn(agentId, `Counter`, appState.quotedClaimId);
+    }
+
+    function triggerSecretOwlInspect() {
+      const owlBox = document.getElementById(`stage-owl-portrait`);
+      if (owlBox) owlBox.innerHTML = buildSpriteSvg(`owl`, 1, `blinking`, 40);
+      playTone(390, 0.14, `sine`, 0.12);
+      setTimeout(() => playTone(310, 0.22, `sine`, 0.1), 160);
+      showNotice(`Secret Wise Owl: "Hoo-hoo! I blink whenever API rate limits strike, offline simulator mode engages, or the Judge interrupts 3+ times in a row (current streak: ${appState.interruptStreak})."`);
+    }
+
+    /* =========================================================================
+       8. HMAS MULTI-AGENT ENGINE (BYOK LIVE API + SMART SIMULATOR FALLBACK)
+       ========================================================================= */
+    function extractTopicKeywords(topic) {
+      const lower = topic.toLowerCase();
+      if (lower.includes(`electric`) || lower.includes(`bus`) || lower.includes(`ev`) || lower.includes(`climate`) || lower.includes(`carbon`)) {
+        return { domain: `transit`, core: `urban electric fleet transition`, metric: `38% tailpipe particulate reduction`, cost: `₹1.4 Cr per articulated depot charger` };
+      }
+      if (lower.includes(`ai`) || lower.includes(`exam`) || lower.includes(`university`) || lower.includes(`student`) || lower.includes(`school`)) {
+        return { domain: `education`, core: `AI-assisted academic assessment`, metric: `64% faculty rubric redesign index`, cost: `3.2x proctoring verification overhead` };
+      }
+      if (lower.includes(`workweek`) || lower.includes(`four-day`) || lower.includes(`4-day`) || lower.includes(`disconnect`) || lower.includes(`employee`)) {
+        return { domain: `labour`, core: `compressed work-hour legislation`, metric: `18% burnout decline in pilot cohorts`, cost: `11% shift-handover coordination friction` };
+      }
+      return { domain: `policy`, core: topic.replace(/\?$/, ``), metric: `27% measurable compliance delta`, cost: `14-month municipal audit backlog` };
+    }
+
+    function buildSimulatedPayload(agentId, stanceDirective, quotedId, forceAltAngle) {
+      const m = MASCOT_DATA[agentId];
+      const kw = extractTopicKeywords(appState.topic);
+      const lastTurn = appState.turns.length > 0 ? appState.turns[appState.turns.length - 1] : null;
+      const quotedTurn = quotedId ? appState.turns.find((t) => t.turn_id === quotedId) : lastTurn;
+      const refText = quotedTurn ? `${quotedTurn.agent_name} (#${quotedTurn.turn_id})` : `the opening docket`;
+      const alt = forceAltAngle ? 1 : (appState.turns.length % 2);
+      const citeEvidence = (appState.turns.length % 2 === 1) || stanceDirective === `Elaborate`;
+
+      let line = ``;
+      let evidence = null;
+
+      if (agentId === `ignis`) {
+        if (stanceDirective === `Concede`) {
+          line = `Fair point from ${refText} on short-term transition friction. Yet when we map ${kw.core} across a five-year infrastructure curve, modular phased deployment turns that bottleneck into compounding system capacity.`;
+        } else if (stanceDirective === `Disregard`) {
+          line = `Let us strike that tangential objection from ${refText} off the blueprint. The core architecture of ${kw.core} solves structural scale first, and minor edge cases resolve once standardisation locks in.`;
+        } else {
+          line = alt === 0
+            ? `Look at the structural blueprint for ${kw.core}: centralised standards unlock ${kw.metric} while dropping unit marginal cost year-on-year.`
+            : `By phasing ${kw.core} in three engineered milestones, we eliminate legacy gridlocks and build an architecture ready for 2035 demand.`;
+        }
+        if (citeEvidence) {
+          evidence = {
+            source_title: `HMAS Systems Architecture Brief (2026)`,
+            source_type: `Technical Blueprint`,
+            key_metric: kw.metric,
+            excerpt: `Phased rollout simulations across 14 metro corridors recorded ${kw.metric} within 24 months when unified APIs and depots were mandated.`,
+            tool_query: `retrieve_evidence(domain="${kw.domain}", stance="FOR", focus="scale")`
+          };
+        }
+      } else if (agentId === `bunny`) {
+        if (stanceDirective === `Concede`) {
+          line = `I hear ${refText}'s worry, truly I do—change feels daunting at first! Still, imagine the relief for everyday commuters and families once ${kw.core} makes daily life gentler and fairer.`;
+        } else {
+          line = alt === 0
+            ? `Behind every spreadsheet on ${kw.core} is a real person trying to get through a Tuesday morning with dignity! Choosing the compassionate path uplifts communities who are always told to wait.`
+            : `Look at my notepad—citizens consistently report higher trust and hope when ${kw.core} prioritises human wellbeing over rigid fear of change.`;
+        }
+        if (citeEvidence) {
+          evidence = {
+            source_title: `Civic Wellbeing & Human Impact Survey`,
+            source_type: `Field Study`,
+            key_metric: `74% community approval`,
+            excerpt: `Across 4,200 household interviews, equitable implementation of ${kw.core} improved daily stress indices by 31%.`,
+            tool_query: `retrieve_evidence(domain="${kw.domain}", stance="FOR", focus="empathy")`
+          };
+        }
+      } else if (agentId === `shell`) {
+        if (stanceDirective === `Concede`) {
+          line = `Ah, ${refText} raises a seasoned caution, and wisdom respects caution. History shows, however, that steady institutional guardrails allow ${kw.core} to mature peacefully without chaos.`;
+        } else {
+          line = alt === 0
+            ? `Let us sip our tea and recall how every major civic leap—from public rail to digital public infrastructure—faced doubt before becoming indispensable. ${kw.core} belongs in that patient lineage.`
+            : `Neither reckless haste nor paralysis serves the public good. Measured, transparent governance of ${kw.core} delivers durable gains across generations.`;
+        }
+        if (citeEvidence) {
+          evidence = {
+            source_title: `Comparative Institutional Archive (1995–2025)`,
+            source_type: `Historical Precedent`,
+            key_metric: `3.4x 10-yr stability`,
+            excerpt: `Gradual policy adoption paired with public oversight outperformed delayed deregulation in 9 of 11 recorded civic transitions.`,
+            tool_query: `retrieve_evidence(domain="${kw.domain}", stance="FOR", focus="history")`
+          };
+        }
+      } else if (agentId === `kuro`) {
+        if (stanceDirective === `Concede`) {
+          line = `Fine—I will grant ${refText} that the headline goal sounds tidy on paper. That still does not excuse the glaring failure mode in ${kw.core}: edge-case enforcement breaks down the moment funding tightens.`;
+        } else if (stanceDirective === `Disregard`) {
+          line = `Optimistic projections from ${refText} rely on frictionless assumptions that never survive real-world execution. Until the underlying incentive flaw in ${kw.core} is patched, the motion fails logic review.`;
+        } else {
+          line = alt === 0
+            ? `Hold on—examine the flaw in ${refText}'s premise. Mandating ${kw.core} creates perverse compliance shortcuts and ignores a ${kw.cost} bottleneck nobody on Team Blue priced in.`
+            : `Every neat flowchart on Team Blue assumes zero adversarial behaviour. In reality, ${kw.core} shifts systemic risk onto smaller institutions with the fewest safeguards.`;
+        }
+        if (citeEvidence) {
+          evidence = {
+            source_title: `Failure-Mode & Incentive Stress Test`,
+            source_type: `Analytical Audit`,
+            key_metric: kw.cost,
+            excerpt: `Stress testing ${kw.core} under 20% budget variance exposes ${kw.cost}, triggering severe bottleneck cascades.`,
+            tool_query: `retrieve_evidence(domain="${kw.domain}", stance="AGAINST", focus="flaws")`
+          };
+        }
+      } else if (agentId === `bubbles`) {
+        if (stanceDirective === `Concede`) {
+          line = `Glub—okay, maybe ${refText} has ONE tiny good point, don't look at me like that! Wait—what if everything still crashes at 8:55 AM on Monday morning?!`;
+        } else {
+          line = alt === 0
+            ? `Huuh?! Wait—what?! Are we seriously rushing ${kw.core} without a panic button?! One power dip or policy glitch and everyone is stranded splashing in confusion!`
+            : `Wait a second, ${refText} makes it sound so calm, but nobody asked what happens to normal folks when ${kw.core} breaks on day one!`;
+        }
+        if (citeEvidence) {
+          evidence = {
+            source_title: `Day-One Rollout Incident Tracker`,
+            source_type: `Risk Telemetry`,
+            key_metric: `42% peak-hour disruptions`,
+            excerpt: `Rapid mandates without redundant fallback lanes saw 42% spike in citizen helpline escalations during month one.`,
+            tool_query: `retrieve_evidence(domain="${kw.domain}", stance="AGAINST", focus="risk")`
+          };
+        }
+      } else {
+        // Coo
+        if (stanceDirective === `Concede`) {
+          line = `Noted on the clipboard: ${refText}'s objective has merit in isolation. However, from an audit standpoint, ${kw.core} remains unfunded against current municipal maintenance ledgers.`;
+        } else {
+          line = alt === 0
+            ? `[AUDIT LOG] Discrepancy flagged against ${refText}. Implementing ${kw.core} requires ${kw.cost} and 38% more compliance inspectors than currently budgeted.`
+            : `Pragmatic observation: policy announcements do not maintain hardware or grade papers. Without ring-fenced recurring maintenance, ${kw.core} degrades within 18 months.`;
+        }
+        if (citeEvidence) {
+          evidence = {
+            source_title: `Municipal & Institutional Compliance Ledger`,
+            source_type: `Budget Audit`,
+            key_metric: `38% staffing deficit`,
+            excerpt: `Independent ledger review shows recurring O&M allocations fall 38% short of target requirements for ${kw.core}.`,
+            tool_query: `retrieve_evidence(domain="${kw.domain}", stance="AGAINST", focus="audit")`
+          };
+        }
+      }
+
+      return {
+        turn_id: appState.turns.length + 1,
+        round: appState.round,
+        agent_id: agentId,
+        agent_name: m.name,
+        team: m.team,
+        argument_style: m.style,
+        stance_directive: stanceDirective || `Counter`,
+        target_claim_id: quotedTurn ? quotedTurn.turn_id : null,
+        pose_tier: evidence ? 4 : 3,
+        pose_id: evidence ? `citation` : `default`,
+        speech_text: line,
+        evidence_card: evidence,
+        confidence_score: Number((0.78 + Math.random() * 0.18).toFixed(2)),
+        provider_used: `HMAS-Simulator-v1`,
+        timestamp: new Date().toLocaleTimeString(`en-IN`, { hour: `2-digit`, minute: `2-digit`, second: `2-digit` })
+      };
+    }
+
+    async function callByokIfConfigured(agentId, stanceDirective, quotedId) {
+      const cfg = appState.settings;
+      if (cfg.provider === `simulator` || !cfg.apiKey.trim()) {
+        return null;
+      }
+      const endpoint = cfg.endpoint.trim();
+      if (!endpoint || !endpoint.startsWith(`https://`)) {
+        showNotice(`BYOK key saved, but no custom HTTPS endpoint was provided — running on Built-in HMAS Simulator.`);
+        return null;
+      }
+
+      const m = MASCOT_DATA[agentId];
+      const historySummary = appState.turns.slice(-4).map((t) => `#${t.turn_id} ${t.agent_name} (${t.team.toUpperCase()}): ${t.speech_text}`).join(`\n`);
+      const prompt = `${m.systemPrompt}\n\nDEBATE MOTION: "${appState.topic}"\nDIRECTIVE: ${stanceDirective}${quotedId ? ` (Target claim #${quotedId})` : ``}\nRECENT TRANSCRIPT:\n${historySummary || `Opening turn.`}\n\nRespond ONLY with valid JSON: {"speech_text":"...","cite_evidence":true|false,"evidence_title":"...","evidence_excerpt":"...","key_metric":"..."}`;
+
+      try {
+        let bodyObj;
+        const headers = { "Content-Type": `application/json` };
+        if (cfg.provider === `gemini`) {
+          bodyObj = { contents: [{ parts: [{ text: prompt }] }] };
+        } else {
+          headers[`Authorization`] = `Bearer ${cfg.apiKey.trim()}`;
+          bodyObj = {
+            model: cfg.model || `llama-3.3-70b-versatile`,
+            messages: [{ role: `user`, content: prompt }],
+            temperature: 0.7
+          };
+        }
+
+        const resp = await fetch(endpoint, {
+          method: `POST`,
+          headers: headers,
+          body: JSON.stringify(bodyObj)
+        });
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        let rawText = ``;
+        if (cfg.provider === `gemini`) {
+          rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] ? data.candidates[0].content.parts[0].text : ``;
+        } else {
+          rawText = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : ``;
+        }
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : { speech_text: rawText.slice(0, 260) };
+        const base = buildSimulatedPayload(agentId, stanceDirective, quotedId, false);
+        if (parsed.speech_text) base.speech_text = parsed.speech_text;
+        if (parsed.cite_evidence && parsed.evidence_title) {
+          base.pose_tier = 4;
+          base.pose_id = `citation`;
+          base.evidence_card = {
+            source_title: parsed.evidence_title,
+            source_type: `Live BYOK Citation`,
+            key_metric: parsed.key_metric || `Verified`,
+            excerpt: parsed.evidence_excerpt || parsed.speech_text,
+            tool_query: `live_llm_rag(${cfg.provider})`
+          };
+        }
+        base.provider_used = `${cfg.provider.toUpperCase()} (${cfg.model})`;
+        appState.owlAlertReason = `OWL: LIVE API`;
+        return base;
+      } catch (err) {
+        appState.owlAlertReason = `OWL: RATE/NET FALLBACK`;
+        renderCourtroomStage();
+        showNotice(`BYOK request fell back to Built-in HMAS Simulator (${err.message || `Sandbox CSP restricted`}). Wise Owl alerted!`);
+        return null;
+      }
+    }
+
+    async function runAgentTurn(agentId, stanceDirective, quotedId, isRegenerate) {
+      clearInterval(appState.typingTimer);
+      appState.activeAgentId = agentId;
+      appState.isShockedBench = false;
+
+      let payload = await callByokIfConfigured(agentId, stanceDirective, quotedId);
+      if (!payload) {
+        payload = buildSimulatedPayload(agentId, stanceDirective, quotedId, Boolean(isRegenerate));
+      }
+
+      if (isRegenerate && appState.turns.length > 0) {
+        payload.turn_id = appState.turns[appState.turns.length - 1].turn_id;
+        appState.turns[appState.turns.length - 1] = payload;
+      } else {
+        appState.turns.push(payload);
+        appState.round = Math.floor((appState.turns.length - 1) / 6) + 1;
+      }
+
+      appState.quotedClaimId = null;
+      appState.activePose = payload.pose_id;
+      renderCourtroomStage();
+      renderActiveTurnUI(payload, true);
+      updateBadgeCounters();
+      persistAppState();
+    }
+
+    function renderActiveTurnUI(turn, animateTypewriter) {
+      const m = MASCOT_DATA[turn.agent_id];
+      const box = document.getElementById(`active-speech-box`);
+      const speakerEl = document.getElementById(`speech-speaker-label`);
+      const metaEl = document.getElementById(`speech-turn-meta`);
+      const textEl = document.getElementById(`speech-dialogue-text`);
+      const bustEl = document.getElementById(`vn-bust-sprite`);
+      const poseCaption = document.getElementById(`vn-pose-caption`);
+      const ornamentEl = document.getElementById(`speech-ornament-layer`);
+      const evDock = document.getElementById(`evidence-dock`);
+      const evTitle = document.getElementById(`evidence-title-text`);
+      const evExcerpt = document.getElementById(`evidence-excerpt-text`);
+      const evTag = document.getElementById(`evidence-tag-label`);
+
+      if (box) {
+        box.className = `speech-box ${m.themeClass}`;
+      }
+      if (ornamentEl) {
+        if (m.id === `ignis`) {
+          ornamentEl.innerHTML = `<div class="ember-strip"></div>`;
+        } else if (m.id === `bunny`) {
+          ornamentEl.innerHTML = `<span class="corner-ornament corner-tl">★ ✦</span><span class="corner-ornament corner-br">✦ ★</span>`;
+        } else if (m.id === `shell`) {
+          ornamentEl.innerHTML = `<span class="corner-ornament corner-tl">ᚱ ᛟ</span><span class="corner-ornament corner-br">ᛟ ᚱ</span>`;
+        } else if (m.id === `bubbles`) {
+          ornamentEl.innerHTML = `<svg class="bubble-strip pixel-svg" viewBox="0 0 16 20" shape-rendering="crispEdges"><rect x="4" y="13" width="4" height="4" fill="#67e8f9"/><rect x="9" y="7" width="3" height="3" fill="#67e8f9"/><rect x="5" y="2" width="2" height="2" fill="#ffffff"/></svg>`;
+        } else if (m.id === `coo`) {
+          ornamentEl.innerHTML = `<span class="corner-ornament corner-br">[AUDIT STAMP: #${turn.turn_id}]</span>`;
+        } else {
+          ornamentEl.innerHTML = ``;
+        }
+      }
+
+      if (speakerEl) speakerEl.textContent = `${m.name.toUpperCase()} (${m.teamLabel} • ${m.style})`;
+      if (metaEl) {
+        const targetLabel = turn.target_claim_id ? ` • RE: #${turn.target_claim_id}` : ``;
+        metaEl.textContent = `TURN #${turn.turn_id} • ${turn.stance_directive.toUpperCase()}${targetLabel}`;
+      }
+
+      // Floating Evidence Card + Tier 4 Pose 7
+      if (turn.evidence_card && evDock) {
+        evDock.classList.remove(`hidden-phase`);
+        if (evTag) evTag.textContent = `${turn.evidence_card.source_type.toUpperCase()} • ${turn.evidence_card.key_metric}`;
+        if (evTitle) evTitle.textContent = turn.evidence_card.source_title;
+        if (evExcerpt) evExcerpt.textContent = turn.evidence_card.excerpt;
+        appState.activePose = `citation`;
+        if (poseCaption) poseCaption.textContent = `Tier 4 • ${m.poseCitation}`;
+      } else if (evDock) {
+        evDock.classList.add(`hidden-phase`);
+        appState.activePose = `default`;
+        if (poseCaption) poseCaption.textContent = `Tier 3 • ${m.poseDefault}`;
+      }
+
+      if (bustEl) bustEl.innerHTML = buildSpriteSvg(m.id, turn.evidence_card ? 4 : 3, appState.activePose, 96);
+
+      if (!textEl) return;
+      clearInterval(appState.typingTimer);
+      if (!animateTypewriter) {
+        appState.isTyping = false;
+        textEl.textContent = turn.speech_text;
+        return;
+      }
+
+      appState.isTyping = true;
+      textEl.textContent = ``;
+      let idx = 0;
+      const full = turn.speech_text;
+      appState.typingTimer = setInterval(() => {
+        if (idx >= full.length) {
+          clearInterval(appState.typingTimer);
+          appState.isTyping = false;
+          return;
+        }
+        textEl.textContent += full.charAt(idx);
+        if (idx % 3 === 0) playMascotBlip(m.id);
+        idx += 1;
+      }, Number(appState.settings.typeSpeed) || 40);
+    }
+
+    function advanceDebateTurn() {
+      const order = [`ignis`, `kuro`, `bunny`, `bubbles`, `shell`, `coo`];
+      const currIdx = order.indexOf(appState.activeAgentId);
+      const nextId = order[(currIdx + 1) % order.length];
+      appState.interruptStreak = 0;
+      appState.owlAlertReason = appState.settings.provider === `simulator` ? `OWL: SIMULATOR` : `OWL: CALM`;
+      runAgentTurn(nextId, `Counter`, null, false);
+    }
+
+    function regenerateCurrentTurn() {
+      if (appState.turns.length === 0) {
+        runAgentTurn(appState.activeAgentId, `Elaborate`, null, false);
+        return;
+      }
+      const last = appState.turns[appState.turns.length - 1];
+      runAgentTurn(last.agent_id, last.stance_directive, last.target_claim_id, true);
+    }
+
+    function interruptCurrentSpeaker() {
+      clearInterval(appState.typingTimer);
+      appState.isTyping = false;
+      appState.interruptStreak += 1;
+      appState.activePose = `interrupted`;
+
+      const m = MASCOT_DATA[appState.activeAgentId];
+      const bustEl = document.getElementById(`vn-bust-sprite`);
+      const poseCaption = document.getElementById(`vn-pose-caption`);
+      const textEl = document.getElementById(`speech-dialogue-text`);
+      if (bustEl) bustEl.innerHTML = buildSpriteSvg(m.id, 3, `interrupted`, 96);
+      if (poseCaption) poseCaption.textContent = `Tier 3 • ${m.poseInterrupted}`;
+      if (textEl && textEl.textContent.indexOf(`— [INTERRUPTED BY COURT]`) === -1) {
+        textEl.textContent = `${textEl.textContent} — [INTERRUPTED BY COURT]`;
+      }
+      playTone(210, 0.11, `square`, 0.14);
+
+      if (appState.interruptStreak >= 3) {
+        appState.owlAlertReason = `OWL: 3+ INTERRUPTS!`;
+        showNotice(`The Secret Wise Owl blinked! You interrupted ${appState.interruptStreak} times consecutively.`);
+      }
+      renderCourtroomStage();
+      updateGavelStatusLabel();
+      openHitlPanel();
+    }
+
+    /* =========================================================================
+       9. DRAGGABLE GAVEL PHYSICS & HITL STEERING
+       ========================================================================= */
+    function initGavelDrag() {
+      const gavel = document.getElementById(`gavel-draggable`);
+      if (!gavel) return;
+
+      let startY = 0;
+      let startX = 0;
+      let currentLift = 0;
+      let isDragging = false;
+
+      gavel.addEventListener(`pointerdown`, (ev) => {
+        isDragging = true;
+        startY = ev.clientY;
+        startX = ev.clientX;
+        currentLift = 0;
+        gavel.classList.add(`is-dragging`);
+        if (gavel.setPointerCapture) gavel.setPointerCapture(ev.pointerId);
+        updateGavelStatusLabel(`Grabbed — lift high above the pad & release to SLAM!`);
+      });
+
+      gavel.addEventListener(`pointermove`, (ev) => {
+        if (!isDragging) return;
+        const dy = ev.clientY - startY;
+        const dx = Math.max(-36, Math.min(36, ev.clientX - startX));
+        const clampedY = Math.max(-96, Math.min(18, dy));
+        currentLift = -clampedY;
+        const angle = currentLift > 28 ? 32 : 12;
+        gavel.style.transform = `translate(${dx}px, ${clampedY}px) rotate(${angle}deg)`;
+        if (currentLift >= 38) {
+          updateGavelStatusLabel(`RAISED HIGH (${Math.round(currentLift)}px) — Release now to SLAM!`);
+        }
+      });
+
+      function releaseGavel(ev) {
+        if (!isDragging) return;
+        isDragging = false;
+        gavel.classList.remove(`is-dragging`);
+        if (gavel.releasePointerCapture) {
+          try { gavel.releasePointerCapture(ev.pointerId); } catch (e) {}
+        }
+        gavel.style.transform = `translate(0px, 0px) rotate(0deg)`;
+        if (currentLift >= 34) {
+          slamGavelPhysics(true);
+        } else {
+          updateGavelStatusLabel();
+        }
+      }
+
+      gavel.addEventListener(`pointerup`, releaseGavel);
+      gavel.addEventListener(`pointercancel`, releaseGavel);
+    }
+
+    function handleGavelKeydown(ev) {
+      if (ev && (ev.key === `Enter` || ev.key === ` `)) {
+        ev.preventDefault();
+        slamGavelPhysics(true);
+      }
+    }
+
+    function updateGavelStatusLabel(customMsg) {
+      const el = document.getElementById(`gavel-state-label`);
+      if (!el) return;
+      el.textContent = customMsg || `State: Resting on Judge Bench • Consecutive Interrupts: ${appState.interruptStreak}`;
+    }
+
+    function slamGavelPhysics(openSteering) {
+      clearInterval(appState.typingTimer);
+      appState.isTyping = false;
+      appState.isShockedBench = true;
+      appState.interruptStreak += 1;
+
+      playGavelBangSound();
+
+      const wrapper = document.getElementById(`courtroom-wrapper`);
+      const bench = document.getElementById(`judge-bench`);
+      const bang = document.getElementById(`gavel-bang-badge`);
+
+      if (wrapper) {
+        wrapper.classList.remove(`is-shaking`);
+        void wrapper.offsetWidth;
+        wrapper.classList.add(`is-shaking`);
+      }
+      if (bench) {
+        bench.classList.remove(`is-wobbling`);
+        void bench.offsetWidth;
+        bench.classList.add(`is-wobbling`);
+      }
+      if (bang) {
+        bang.classList.remove(`is-visible`);
+        void bang.offsetWidth;
+        bang.classList.add(`is-visible`);
+      }
+
+      // Snap active bust to Tier 3 Pose 4 Shocked Eyes
+      const m = MASCOT_DATA[appState.activeAgentId];
+      const bustEl = document.getElementById(`vn-bust-sprite`);
+      const poseCaption = document.getElementById(`vn-pose-caption`);
+      if (bustEl) bustEl.innerHTML = buildSpriteSvg(m.id, 3, `interrupted`, 96);
+      if (poseCaption) poseCaption.textContent = `Tier 3 • ${m.poseInterrupted}`;
+
+      if (appState.interruptStreak >= 3) {
+        appState.owlAlertReason = `OWL: 3+ INTERRUPTS!`;
+      }
+
+      renderCourtroomStage();
+      updateGavelStatusLabel(`BANG! Gavel slammed — All mascots shocked!`);
+
+      if (openSteering) {
+        openHitlPanel();
+      }
+    }
+
+    function openHitlPanel() {
+      const panel = document.getElementById(`hitl-panel`);
+      if (panel) panel.classList.remove(`hidden-phase`);
+      const targetSel = document.getElementById(`hitl-target-agent`);
+      if (targetSel) {
+        // Suggest opposing team speaker by default
+        const currTeam = MASCOT_DATA[appState.activeAgentId].team;
+        targetSel.value = currTeam === `for` ? `kuro` : `ignis`;
+      }
+    }
+
+    function closeHitlPanel() {
+      const panel = document.getElementById(`hitl-panel`);
+      if (panel) panel.classList.add(`hidden-phase`);
+    }
+
+    function executeHitlRuling() {
+      const agentSel = document.getElementById(`hitl-target-agent`);
+      const stanceSel = document.getElementById(`hitl-stance-select`);
+      const quoteInp = document.getElementById(`hitl-quote-input`);
+      const agentId = agentSel ? agentSel.value : `kuro`;
+      const stance = stanceSel ? stanceSel.value : `Counter`;
+      const note = quoteInp ? quoteInp.value.trim() : ``;
+
+      if (note && appState.turns.length > 0 && !appState.quotedClaimId) {
+        // Store judicial steering context
+        appState.quotedClaimId = appState.turns[appState.turns.length - 1].turn_id;
+      }
+      closeHitlPanel();
+      runAgentTurn(agentId, stance, appState.quotedClaimId, false);
+    }
+
+    /* =========================================================================
+       10. MODALS: MULTI-AGENT INSPECTOR, TRANSCRIPT & SETTINGS
+       ========================================================================= */
+    function closeAllModals() {
+      [`modal-inspector`, `modal-transcript`, `modal-settings`].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add(`hidden-phase`);
+      });
+    }
+
+    function openInspectorModal(tabName) {
+      closeAllModals();
+      const modal = document.getElementById(`modal-inspector`);
+      if (modal) modal.classList.remove(`hidden-phase`);
+      switchInspectorTab(tabName || `orchestrator`);
+    }
+
+    function switchInspectorTab(tabName) {
+      const tabs = [`orchestrator`, `schema`, `prompts`, `memory`];
+      tabs.forEach((t) => {
+        const panel = document.getElementById(`inspector-tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (panel) panel.classList.toggle(`hidden-phase`, t !== tabName);
+        if (btn) btn.classList.toggle(`is-active`, t === tabName);
+      });
+      renderInspectorData();
+    }
+
+    function renderInspectorData() {
+      const latest = appState.turns.length > 0 ? appState.turns[appState.turns.length - 1] : null;
+      const forCount = appState.turns.filter((t) => t.team === `for`).length;
+      const agCount = appState.turns.filter((t) => t.team === `against`).length;
+
+      const metricsEl = document.getElementById(`inspector-metrics-grid`);
+      if (metricsEl) {
+        metricsEl.innerHTML = `
+          <div class="metric-card"><div class="metric-label">Active Agent</div><div class="metric-value">${MASCOT_DATA[appState.activeAgentId].name}</div></div>
+          <div class="metric-card"><div class="metric-label">Current Round</div><div class="metric-value">${appState.round}</div></div>
+          <div class="metric-card"><div class="metric-label">FOR / AGAINST Turns</div><div class="metric-value">${forCount} : ${agCount}</div></div>
+          <div class="metric-card"><div class="metric-label">Interrupt Streak</div><div class="metric-value">${appState.interruptStreak}</div></div>
+        `;
+      }
+
+      const orchEl = document.getElementById(`inspector-orchestrator-json`);
+      if (orchEl) {
+        orchEl.textContent = JSON.stringify({
+          engine: `ArgueAI HMAS Supervisor v1.0`,
+          current_phase: appState.phase,
+          motion: appState.topic,
+          active_speaker: appState.activeAgentId,
+          active_pose: appState.activePose,
+          inference_provider: appState.settings.provider,
+          hitl_interrupt_streak: appState.interruptStreak,
+          secret_owl_state: appState.owlAlertReason,
+          turn_queue: [`ignis`, `kuro`, `bunny`, `bubbles`, `shell`, `coo`]
+        }, null, 2);
+      }
+
+      const schemaEl = document.getElementById(`inspector-schema-json`);
+      if (schemaEl) {
+        schemaEl.textContent = JSON.stringify(latest || {
+          note: `No turns executed yet. Start a courtroom turn to inspect live JSON contract output.`,
+          expected_schema: {
+            turn_id: `number`,
+            agent_id: `ignis | bunny | shell | kuro | bubbles | coo`,
+            team: `for | against`,
+            pose_tier: `3 | 4`,
+            stance_directive: `Counter | Concede | Disregard | Elaborate`,
+            speech_text: `string`,
+            evidence_card: `object | null`,
+            confidence_score: `number`
+          }
+        }, null, 2);
+      }
+
+      const memEl = document.getElementById(`inspector-memory-json`);
+      if (memEl) {
+        memEl.textContent = JSON.stringify({
+          memory_window_size: appState.turns.length,
+          retrieved_evidence_payloads: appState.turns.filter((t) => Boolean(t.evidence_card)).map((t) => ({
+            turn_id: t.turn_id,
+            agent: t.agent_name,
+            evidence_card: t.evidence_card
+          })),
+          episodic_history: appState.turns.map((t) => ({
+            turn_id: t.turn_id,
+            agent_id: t.agent_id,
+            stance: t.stance_directive,
+            summary: t.speech_text
+          }))
+        }, null, 2);
+      }
+
+      renderInspectorPromptView();
+    }
+
+    function renderInspectorPromptView() {
+      const sel = document.getElementById(`inspector-agent-select`);
+      const pre = document.getElementById(`inspector-prompt-code`);
+      if (!sel || !pre) return;
+      const m = MASCOT_DATA[sel.value] || MASCOT_DATA.kuro;
+      pre.textContent = `${m.systemPrompt}\n\nACCESSORIES: ${m.accessories}\nPOSES:\n- ${m.poseDefault}\n- ${m.poseInterrupted}\n- ${m.poseCitation}`;
+    }
+
+    function inspectLatestEvidence() {
+      openInspectorModal(`memory`);
+    }
+
+    function openTranscriptModal() {
+      closeAllModals();
+      const modal = document.getElementById(`modal-transcript`);
+      if (modal) modal.classList.remove(`hidden-phase`);
+      renderTranscriptList();
+    }
+
+    function openQuoteRespondMode() {
+      openTranscriptModal();
+      showNotice(`Select any claim in the transcript and click "Quote & Force Counter" to steer an opposing agent.`);
+    }
+
+    function renderTranscriptList() {
+      const container = document.getElementById(`transcript-list-container`);
+      if (!container) return;
+      if (appState.turns.length === 0) {
+        container.innerHTML = `<div class="transcript-entry">No courtroom turns recorded yet. Enter the court and click "Next Turn" to record claims.</div>`;
+        return;
+      }
+      container.innerHTML = appState.turns.map((t) => {
+        const teamColor = t.team === `for` ? `var(--team-for-border)` : `var(--team-against-border)`;
+        return `
+          <div class="transcript-entry ${appState.quotedClaimId === t.turn_id ? `is-quoted` : ``}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+              <strong style="font-family:var(--font-label);font-size:0.8rem;color:${teamColor};">
+                #${t.turn_id} • ${t.agent_name.toUpperCase()} (${t.team.toUpperCase()}) • ${t.stance_directive}
+              </strong>
+              <span style="font-family:var(--font-label);font-size:0.7rem;color:var(--on-surface-variant);">${t.timestamp}</span>
+            </div>
+            <p style="margin:0.25rem 0;font-size:0.9rem;">${t.speech_text}</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+              <span style="font-family:var(--font-label);font-size:0.7rem;color:var(--tertiary);">
+                ${t.evidence_card ? `Cited: ${t.evidence_card.source_title}` : `No citation attached`}
+              </span>
+              <button type="button" class="btn-pixel" style="min-height:34px;padding:0.2rem 0.55rem;" onclick="quoteClaimAndSteer(${t.turn_id})">
+                💬 Quote &amp; Force Counter
+              </button>
+            </div>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function quoteClaimAndSteer(turnId) {
+      const turn = appState.turns.find((t) => t.turn_id === turnId);
+      if (!turn) return;
+      appState.quotedClaimId = turnId;
+      closeAllModals();
+      if (appState.phase !== `court`) switchPhase(`court`);
+      openHitlPanel();
+
+      const targetSel = document.getElementById(`hitl-target-agent`);
+      const stanceSel = document.getElementById(`hitl-stance-select`);
+      const quoteInp = document.getElementById(`hitl-quote-input`);
+      if (targetSel) targetSel.value = turn.team === `for` ? `kuro` : `ignis`;
+      if (stanceSel) stanceSel.value = `Counter`;
+      if (quoteInp) quoteInp.value = `Claim #${turn.turn_id} (${turn.agent_name}): "${turn.speech_text.slice(0, 72)}…"`;
+    }
+
+    function exportTranscriptFile() {
+      const lines = [
+        `ARGUE-AI COURTROOM TRANSCRIPT`,
+        `Motion: ${appState.topic}`,
+        `Date: 12 Dec 2026`,
+        `----------------------------------------`,
+        ...appState.turns.map((t) => `[#${t.turn_id} | ${t.timestamp}] ${t.agent_name} (${t.team.toUpperCase()} - ${t.stance_directive}): ${t.speech_text}${t.evidence_card ? ` [Evidence: ${t.evidence_card.source_title}]` : ``}`)
+      ].join(`\n`);
+
+      if (window.notebookAppApi && window.notebookAppApi.triggerFileDownload) {
+        window.notebookAppApi.triggerFileDownload({
+          content: lines,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `argueai_transcript.txt`
+        });
+      } else {
+        showNotice(`Transcript prepared (${appState.turns.length} turns).`);
+      }
+    }
+
+    /* =========================================================================
+       11. SETTINGS, AUDIO SYNC, BYOK & INLINE RESET
+       ========================================================================= */
+    function openSettingsModal() {
+      closeAllModals();
+      const modal = document.getElementById(`modal-settings`);
+      if (modal) modal.classList.remove(`hidden-phase`);
+    }
+
+    function toggleMuteAudio() {
+      appState.settings.muted = !appState.settings.muted;
+      const btn = document.getElementById(`btn-audio-toggle`);
+      if (btn) btn.textContent = appState.settings.muted ? `🔇 Sound: OFF` : `🔊 Sound: ON`;
+      persistAppState();
+    }
+
+    function syncVolumeFromSlider(val) {
+      const num = Math.max(0, Math.min(100, Number(val) || 0));
+      appState.settings.volume = num;
+      const inp = document.getElementById(`input-volume`);
+      const lbl = document.getElementById(`volume-pct-label`);
+      if (inp) inp.value = String(num);
+      if (lbl) lbl.textContent = String(num);
+      persistAppState();
+    }
+
+    function syncVolumeFromNumber(val) {
+      const num = Math.max(0, Math.min(100, Number(val) || 0));
+      appState.settings.volume = num;
+      const sld = document.getElementById(`slider-volume`);
+      const lbl = document.getElementById(`volume-pct-label`);
+      if (sld) sld.value = String(num);
+      if (lbl) lbl.textContent = String(num);
+      persistAppState();
+    }
+
+    function updateDisplayPrefs() {
+      const spd = document.getElementById(`select-type-speed`);
+      if (spd) appState.settings.typeSpeed = Number(spd.value) || 40;
+      persistAppState();
+    }
+
+    function onProviderChange() {
+      const prov = document.getElementById(`byok-provider`);
+      const mod = document.getElementById(`byok-model`);
+      if (!prov || !mod) return;
+      if (prov.value === `groq`) mod.value = `llama-3.3-70b-versatile`;
+      else if (prov.value === `openrouter`) mod.value = `google/gemini-2.0-flash-001`;
+      else if (prov.value === `gemini`) mod.value = `gemini-2.0-flash`;
+    }
+
+    function saveByokSettings() {
+      const prov = document.getElementById(`byok-provider`);
+      const mod = document.getElementById(`byok-model`);
+      const key = document.getElementById(`byok-key`);
+      const endp = document.getElementById(`byok-endpoint`);
+      const msg = document.getElementById(`byok-status-msg`);
+
+      appState.settings.provider = prov ? prov.value : `simulator`;
+      appState.settings.model = mod ? mod.value.trim() : `llama-3.3-70b-versatile`;
+      appState.settings.apiKey = key ? key.value.trim() : ``;
+      appState.settings.endpoint = endp ? endp.value.trim() : ``;
+
+      const modeBadge = document.getElementById(`hud-mode-badge`);
+      if (modeBadge) {
+        const isLive = appState.settings.provider !== `simulator` && Boolean(appState.settings.apiKey);
+        modeBadge.textContent = isLive ? `MODE: BYOK ${appState.settings.provider.toUpperCase()}` : `MODE: HMAS SIMULATOR`;
+        modeBadge.classList.toggle(`is-live`, isLive);
+      }
+      if (msg) msg.textContent = `Configuration saved (${appState.settings.provider}).`;
+      persistAppState();
+    }
+
+    function clearByokKey() {
+      appState.settings.provider = `simulator`;
+      appState.settings.apiKey = ``;
+      appState.settings.endpoint = ``;
+      const prov = document.getElementById(`byok-provider`);
+      const key = document.getElementById(`byok-key`);
+      const endp = document.getElementById(`byok-endpoint`);
+      const msg = document.getElementById(`byok-status-msg`);
+      if (prov) prov.value = `simulator`;
+      if (key) key.value = ``;
+      if (endp) endp.value = ``;
+      if (msg) msg.textContent = `Key cleared — reverted to Built-in HMAS Simulator.`;
+      saveByokSettings();
+    }
+
+    function handleNewCaseReset(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Reset?`;
+        setTimeout(() => {
+          btn.dataset.armed = `false`;
+          btn.textContent = `↺ New Case`;
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `↺ New Case`;
+      clearInterval(appState.typingTimer);
+      appState.turns = [];
+      appState.round = 1;
+      appState.interruptStreak = 0;
+      appState.isShockedBench = false;
+      appState.quotedClaimId = null;
+      updateBadgeCounters();
+      switchPhase(`docket`);
+    }
+
+    function updateBadgeCounters() {
+      const cnt = document.getElementById(`transcript-count`);
+      const badge = document.getElementById(`hud-round-badge`);
+      if (cnt) cnt.textContent = String(appState.turns.length);
+      if (badge && appState.phase === `court`) {
+        badge.textContent = `ROUND ${appState.round} • TURNS: ${appState.turns.length}`;
+      }
+    }
+
+    function showNotice(text) {
+      const box = document.getElementById(`global-notice`);
+      const txt = document.getElementById(`global-notice-text`);
+      if (txt) txt.textContent = text;
+      if (box) box.classList.remove(`hidden-phase`);
+    }
+
+    function dismissNotice() {
+      const box = document.getElementById(`global-notice`);
+      if (box) box.classList.add(`hidden-phase`);
+    }
+
+    /* =========================================================================
+       12. PERSISTENCE VIA GEMINI NOTEBOOK SHIM API + INITIALIZATION
+       ========================================================================= */
+    async function persistAppState() {
+      if (!window.notebookAppApi || !window.notebookAppApi.setAppState) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          phase: appState.phase,
+          topic: appState.topic,
+          round: appState.round,
+          activeAgentId: appState.activeAgentId,
+          interruptStreak: appState.interruptStreak,
+          turns: appState.turns.slice(-24),
+          settings: {
+            muted: appState.settings.muted,
+            volume: appState.settings.volume,
+            typeSpeed: appState.settings.typeSpeed,
+            provider: appState.settings.provider,
+            model: appState.settings.model
+          }
+        });
+      } catch (e) {}
+    }
+
+    async function initApp() {
+      renderStaticPixelAssets();
+      renderTriviaTicker();
+      initGavelDrag();
+
+      appState.triviaTimer = setInterval(() => {
+        if (appState.phase === `splash`) stepTrivia(1);
+      }, 6500);
+
+      if (window.notebookAppApi && window.notebookAppApi.getAppState) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            if (saved.topic) appState.topic = saved.topic;
+            if (saved.round) appState.round = saved.round;
+            if (saved.activeAgentId && MASCOT_DATA[saved.activeAgentId]) appState.activeAgentId = saved.activeAgentId;
+            if (Array.isArray(saved.turns)) appState.turns = saved.turns;
+            if (saved.settings) {
+              appState.settings.muted = Boolean(saved.settings.muted);
+              if (typeof saved.settings.volume === `number`) syncVolumeFromSlider(saved.settings.volume);
+              if (saved.settings.typeSpeed) appState.settings.typeSpeed = saved.settings.typeSpeed;
+            }
+            const inp = document.getElementById(`case-topic-input`);
+            if (inp) inp.value = appState.topic;
+            const audioBtn = document.getElementById(`btn-audio-toggle`);
+            if (audioBtn) audioBtn.textContent = appState.settings.muted ? `🔇 Sound: OFF` : `🔊 Sound: ON`;
+
+            if (saved.phase === `court` && appState.turns.length > 0) {
+              commenceCourtHearing();
+            } else if (saved.phase === `docket` || saved.phase === `vs`) {
+              renderVsMatchup();
+              switchPhase(saved.phase);
+            }
+          }
+        } catch (e) {}
+      }
+
+      updateBadgeCounters();
+      if (window.notebookAppApi && window.notebookAppApi.notifyAppReady) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
