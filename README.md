@@ -8,9 +8,11 @@ Project repository: [github.com/gaayatri007/MultiArgueAI](https://github.com/gaa
 
 ## What it does
 
-- Researches a submitted topic with public news and scholarly search services, then prepares a source-grounded evidence brief.
+- Researches every submitted topic with public news, scholarly, and (when needed) encyclopedia search services, whether or not user documents are attached. It gathers up to 20 distinct external sources; hearings without uploaded files require at least eight or show a clear search error instead of starting unsourced.
 - Runs six distinct mascot personas in NVIDIA NIM mode (or the optional six-key xAI alignment mode), split between Team Pro and Team Con.
-- Gives each speaker a focused 75–150-word argument, shown with a typewriter effect and optional voice blips.
+- Gives each speaker a focused 75–150-word argument, shown with a typewriter effect and inline citations. Each turn is prompted to use multiple distinct sources, including an external citation when available; when sources are available, uncited or invalidly cited turns are retried rather than presented as sourced.
+- Adds optional character voice blips and a UI SFX toggle for keyboard clacks, button clicks, pocketwatch taps, Enter/submit dings, and the Owl's offline or alarm sounds.
+- Lets the judge add typed notes and attach PDFs, DOCX, TXT, CSV, PNG, JPG, or WebP case materials. Text is extracted in memory; image OCR runs on the ArgueAI server and is intended for printed English text. Extracted material is available to the evidence brief, speakers, and final audit.
 - Keeps the debate going until the judge ends it. The judge can pause between turns, enable autoplay, call a mascot, or use the gavel to continue, ask the Owl for an evidence ruling, enter a human verdict, regenerate testimony, or quote and respond.
 - Shows the full transcript in the hearing record. AI requests use a rolling context of the latest 12 turns so longer hearings do not send an ever-growing prompt.
 - Opens cited sources in a full-screen evidence view. Some publishers block embedded previews; the original source link remains available.
@@ -37,14 +39,14 @@ Other supported providers are Gemini, Mistral, Anthropic, xAI, and OpenAI. Their
 
 When NVIDIA is not configured, other provider combinations can run the standard debate personas. To run the six mascot alignments through xAI instead, configure all six keys (`EpKEY`, `EnKEY`, `LpKEY`, `LnKEY`, `NpKEY`, and `NnKEY`); if any alignment key is set, all six are required. The mapping and persona definitions are in [xai-alignments.js](./xai-alignments.js).
 
-The app fetches public news and research results from Google News RSS and OpenAlex. Gemini's optional Search grounding behavior is controlled by `GEMINI_WEB_SEARCH`: `auto` (default) retries without grounding if unavailable, `on` requires it, and `off` disables that Gemini grounding request. Search and AI providers receive the topic or context needed for their requests; review their data policies before submitting sensitive information.
+The app searches Google News RSS and OpenAlex for current reporting and scholarly works. If those searches return fewer sources than required, it also searches Crossref and Wikipedia. Results are deduplicated and capped at 20; a hearing without uploaded files requires at least eight external sources and will show a clear error if search cannot find enough. Web research runs whether or not documents are attached, so uploaded material supplements rather than replaces external sources. Gemini's optional Search grounding behavior is controlled by `GEMINI_WEB_SEARCH`: `auto` (default) retries without grounding if unavailable, `on` requires it, and `off` disables that Gemini grounding request. Search and AI providers receive the topic or context needed for their requests; review their data policies before submitting sensitive information.
 
 ## Privacy and limits
 
 - Provider API keys are read server-side and are not returned to the browser.
-- Uploaded PDF, DOCX, TXT, and CSV files are extracted in memory. The app does not save hearings or uploaded documents to a database.
-- Topics are sent to public search services. Relevant uploaded document text is included in AI provider requests.
-- Upload limits: five documents, 5 MB per file, 10 MB combined, and 50,000 extracted text characters. Scanned PDFs require OCR and are not supported.
+- PDF, DOCX, TXT, and CSV text is extracted in memory. PNG, JPG, and WebP images use server-side English OCR; handwriting and scanned-PDF OCR are not supported. In-record `[D#]` citations open a local viewer with extracted text and, where supported, the original uploaded file. The app does not save hearings or uploaded files to a database.
+- Topics are sent to public search services. The topic and extracted or typed context are sent to the configured AI provider; original image files are processed in memory and are not sent to AI providers.
+- Limits: five files, 5 MB per file, 10 MB combined, 15,000 characters of typed notes, and 50,000 extracted context characters per hearing.
 - AI output and source links can be incomplete or incorrect. Verify important claims independently.
 
 ## Deploy on Render

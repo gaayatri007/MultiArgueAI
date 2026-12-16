@@ -123,6 +123,7 @@
                   <button id="next-turn" class="interrupt-button next-turn-button" type="button" disabled>NEXT ARGUMENT <span aria-hidden="true">▸</span></button>
                   <button id="auto-play" class="autoplay-button" type="button" aria-pressed="false">AUTO-PLAY: OFF</button>
                   <button id="voice-toggle" class="autoplay-button" type="button" aria-pressed="false">VOICE SFX: OFF</button>
+                  <button id="ui-sfx-toggle" class="autoplay-button" type="button" aria-pressed="true" aria-label="Toggle interface sound effects" title="Toggle typing, button, pocketwatch, Owl, and confirmation sounds">UI SFX: ON</button>
                 </div>
                 <span id="hearing-label" class="hearing-label">HEARING NOT IN SESSION</span>
               </div>
@@ -212,6 +213,18 @@
         <label for="topic">What claim should the court examine?</label>
         <textarea id="topic" name="topic" rows="3" maxlength="500" required minlength="8" placeholder="e.g. Should cities replace street parking with protected bike lanes?"></textarea>
         <div class="paper-meta"><span>8–500 characters</span><span id="topic-count">0 / 500</span></div>
+        <div class="docket-extra">
+          <label for="user-notes">YOUR IDEAS OR BACKGROUND (OPTIONAL)</label>
+          <textarea id="user-notes" name="userText" rows="3" maxlength="15000" placeholder="Paste or type notes, facts, questions, or context you'd like the court to consider."></textarea>
+          <div class="paper-meta"><span>Included as user-provided context</span><span id="notes-count">0 / 15,000</span></div>
+        </div>
+        <div class="docket-extra">
+          <label for="case-documents">ATTACH CASE MATERIALS (OPTIONAL)</label>
+          <input id="case-documents" name="documents" type="file" multiple accept=".pdf,.docx,.txt,.csv,.png,.jpg,.jpeg,.webp">
+          <p class="document-help">PDF, Word (.docx), text (.txt), CSV, or PNG/JPG/WebP images. Server-side image OCR is for printed English text; handwriting and scanned-PDF OCR are not supported. Up to 5 files, 5 MB each, 10 MB total.</p>
+          <p id="document-status" class="document-status" role="status" aria-live="polite">No files attached.</p>
+          <ul id="case-file-list" class="case-file-list" aria-label="Attached case materials" hidden></ul>
+        </div>
         <div id="access-wrap" class="access-wrap" hidden>
           <label for="access-code">COURT ACCESS CODE</label>
           <input id="access-code" name="accessCode" type="password" autocomplete="current-password" placeholder="Enter access code">
@@ -221,7 +234,7 @@
           <button id="cancel-docket" class="paper-cancel" type="button">NOT NOW</button>
           <button id="file-case" class="file-case" type="submit">FILE THE CASE <span aria-hidden="true">→</span></button>
         </div>
-        <p class="paper-footnote">The clerk will summon the configured personalities and gather available evidence.</p>
+        <p class="paper-footnote">Files are uploaded to the ArgueAI server for in-memory extraction. Your topic and notes/extracted text go to the configured AI provider; original files are not saved or sent to AI providers.</p>
       </form>
     </dialog>
 
@@ -312,6 +325,10 @@
           <div class="preview-toolbar"><span class="preview-dots"><i></i><i></i><i></i></span><span id="citation-host" class="citation-host"></span><span class="preview-label">LIVE SOURCE PREVIEW</span></div>
           <iframe id="citation-frame" title="Cited webpage preview" sandbox="allow-forms allow-scripts allow-popups" referrerpolicy="no-referrer" hidden></iframe>
           <img id="citation-image" class="citation-image" alt="Cited image source" hidden>
+          <div id="citation-document-preview" class="citation-document-preview" hidden>
+            <div class="document-preview-toolbar">USER-PROVIDED TEXT · EXTRACTED IN MEMORY</div>
+            <pre id="citation-document-text"></pre>
+          </div>
           <div id="citation-preview-note" class="citation-preview-note">Some publishers block in-app previews. Read the source excerpt or use OPEN ORIGINAL for the full page.</div>
         </div>
         <article class="citation-card">
@@ -319,7 +336,7 @@
             <img id="citation-avatar" src="/gemininotebook/assets/kawaii_courtroom_sprites/02_Bunny_the_Pink_Rabbit/bunny_06_vn_citation_looking_up.png" alt="">
             <span id="citation-fallback" class="avatar-fallback" hidden></span>
           </div>
-          <p class="eyebrow">EXHIBIT · SOURCE IN THE RECORD</p>
+          <p id="citation-kind" class="eyebrow">EXHIBIT · SOURCE IN THE RECORD</p>
           <h2 id="citation-title">Citation</h2>
           <p id="citation-context" class="citation-context"></p>
           <blockquote id="citation-excerpt" class="citation-excerpt" hidden></blockquote>

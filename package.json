@@ -11,8 +11,10 @@
     "dev": "node --watch --env-file-if-exists=.env server.js"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "busboy": "^1.6.0",
     "mammoth": "^1.13.0",
-    "pdf-parse": "^2.4.5"
+    "pdf-parse": "^2.4.5",
+    "tesseract.js": "^7.0.0"
   }
 }

@@ -478,6 +478,8 @@ body[data-phase="debating"] .dialogue-card[data-team] p { animation: bobblyTalk 
 .turn-provider { color: #82715f; font-size: 7px; }
 .turn-text { margin: 10px 0 0; color: #ddcfb9; font-size: 10px; line-height: 1.7; overflow-wrap: anywhere; cursor: url("/gemininotebook/assets/kawaii_courtroom_sprites/07_UI_and_Courtroom_Assets/ui_04_cursor_grabbing_glove.png") 8 8, text; user-select: text; }
 .turn-text a, .citation-link { color: #edc979; text-decoration: underline; text-underline-offset: 2px; }
+.citation-reference { padding: 0; border: 0; background: transparent; color: #edc979; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.citation-reference:hover { color: #ffe4a4; }
 .turn-actions { flex: 0 0 auto; display: flex; gap: 4px; }
 .turn-actions button { padding: 5px; font-size: 7px; letter-spacing: 0; }
 .turn-actions button:disabled { opacity: .45; cursor: wait; }
@@ -559,6 +561,7 @@ body[data-phase="debating"] .dialogue-card[data-team] p { animation: bobblyTalk 
   background: url("/gemininotebook/assets/kawaii_courtroom_sprites/07_UI_and_Courtroom_Assets/ui_01_antique_case_file.png") center / contain no-repeat;
   opacity: .14;
 }
+#docket-modal form { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
 .paper-topline { position: relative; display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid rgba(91, 57, 34, .45); color: #77563a; font-size: 8px; letter-spacing: .15em; }
 .close-button { position: absolute; z-index: 1; top: 28px; right: 28px; width: 28px; height: 28px; border: 1px solid rgba(86, 54, 32, .48); background: rgba(255, 244, 217, .4); color: #53351f; font-size: 21px; line-height: 20px; cursor: pointer; }
 .docket-kicker { position: relative; margin: 26px 0 5px; color: #8d5d35; font-size: 9px; letter-spacing: .19em; }
@@ -581,6 +584,18 @@ body[data-phase="debating"] .dialogue-card[data-team] p { animation: bobblyTalk 
 .paper-dialog textarea::placeholder, .paper-dialog input::placeholder { color: #927b61; }
 .paper-dialog select { cursor: pointer; }
 .paper-meta { position: relative; display: flex; justify-content: space-between; padding-top: 6px; color: #85684b; font-size: 8px; }
+.docket-extra { position: relative; margin-top: 18px; }
+.docket-extra textarea { min-height: 82px; }
+#case-documents { padding: 8px; border: 1px dashed rgba(91, 57, 34, .58); background: rgba(255, 249, 229, .38); font-size: 10px; }
+#case-documents::file-selector-button { margin-right: 10px; padding: 8px 10px; border: 1px solid #795533; background: #f0dfbd; color: #493422; font: inherit; cursor: pointer; }
+.document-help, .document-status { position: relative; margin: 8px 0 0; color: #72583e; font-size: 9px; line-height: 1.55; }
+.document-status.is-error { color: #792d24; }
+.case-file-list { position: relative; display: grid; gap: 6px; margin: 9px 0 0; padding: 0; list-style: none; }
+.case-file-list[hidden] { display: none; }
+.case-file-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border: 1px solid rgba(91, 57, 34, .28); background: rgba(255, 249, 229, .4); color: #493422; font-size: 9px; }
+.case-file-name { min-width: 0; overflow-wrap: anywhere; }
+.case-file-remove { flex: 0 0 auto; padding: 4px 7px; border: 1px solid rgba(78, 56, 38, .45); background: transparent; color: #62472d; font-size: 8px; cursor: pointer; }
+.case-file-remove:hover { background: rgba(89, 58, 34, .12); }
 .access-wrap { position: relative; margin-top: 16px; }
 .access-wrap input { padding: 9px; }
 .docket-error { position: relative; margin: 13px 0 0; padding: 9px; border-left: 3px solid #a13e31; background: rgba(151, 51, 35, .1); color: #792d24; font-size: 10px; line-height: 1.5; }
@@ -641,6 +656,9 @@ body[data-phase="debating"] .dialogue-card[data-team] p { animation: bobblyTalk 
 .preview-label { color: #84715d; font-size: 7px; letter-spacing: .12em; white-space: nowrap; }
 .citation-preview-frame iframe { width: 100%; height: 100%; min-height: 0; flex: 1 1 auto; border: 0; background: #fff; }
 .citation-image { width: 100%; min-height: 0; flex: 1; object-fit: contain; background: #29231f; }
+.citation-document-preview { min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; overflow: auto; background: #f5f2eb; color: #342b23; }
+.document-preview-toolbar { flex: 0 0 auto; padding: 9px 14px; border-bottom: 1px solid #cec3b1; background: #f1ece2; color: #756452; font-size: 8px; letter-spacing: .12em; }
+.citation-document-preview pre { flex: 1 0 auto; margin: 0; padding: 22px; color: #342b23; font: 12px/1.65 Consolas, "Courier New", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .citation-preview-note { padding: 8px 11px; border-top: 1px solid #d5c9b8; color: #756452; font-size: 9px; line-height: 1.45; }
 .citation-card { position: absolute; z-index: 3; inset: 0; width: auto; min-width: 0; padding: clamp(20px, 3.5vw, 54px); overflow: auto; border: 0; background: rgba(53, 41, 34, .88); color: #e9d8bd; }
 .citation-card .eyebrow { color: #d5aa64; }

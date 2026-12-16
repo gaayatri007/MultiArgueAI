@@ -1,10 +1,20 @@
 "use strict";
 
 const MAX_CONTEXT_TURNS = 12;
+const CASE_FILE_EXTENSIONS = new Set([".pdf", ".docx", ".txt", ".csv", ".png", ".jpg", ".jpeg", ".webp"]);
+const DEFAULT_UPLOAD_LIMITS = {
+  maxFiles: 5,
+  maxFileBytes: 5 * 1024 * 1024,
+  maxTotalFileBytes: 10 * 1024 * 1024,
+  maxUserNotesChars: 15_000,
+};
 
 const state = {
   phase: "loading",
   topic: "",
+  selectedFiles: [],
+  activeDocumentFiles: new Map(),
+  citationObjectUrl: "",
   config: null,
   configError: "",
   debate: null,
@@ -14,6 +24,7 @@ const state = {
   nextMascotId: "",
   autoPlay: false,
   voiceSfx: false,
+  uiSfx: true,
   endingSession: false,
   activeSpeaker: 0,
   interrupted: false,
@@ -43,11 +54,14 @@ const elements = {
   caseTitle: document.querySelector("#case-title"),
   citationAvatar: document.querySelector("#citation-avatar"),
   citationContext: document.querySelector("#citation-context"),
+  citationDocumentPreview: document.querySelector("#citation-document-preview"),
+  citationDocumentText: document.querySelector("#citation-document-text"),
   citationExcerpt: document.querySelector("#citation-excerpt"),
   citationFallback: document.querySelector("#citation-fallback"),
   citationFrame: document.querySelector("#citation-frame"),
   citationHost: document.querySelector("#citation-host"),
   citationImage: document.querySelector("#citation-image"),
+  citationKind: document.querySelector("#citation-kind"),
   citationLink: document.querySelector("#citation-link"),
   citationModal: document.querySelector("#citation-modal"),
   citationTitle: document.querySelector("#citation-title"),
@@ -72,12 +86,18 @@ const elements = {
   nextTurn: document.querySelector("#next-turn"),
   autoPlay: document.querySelector("#auto-play"),
   voiceToggle: document.querySelector("#voice-toggle"),
+  uiSfxToggle: document.querySelector("#ui-sfx-toggle"),
   courtActionModal: document.querySelector("#court-action-modal"),
   courtActionsMain: document.querySelector("#court-actions-main"),
   courtActionStatus: document.querySelector("#court-action-status"),
   continueHearing: document.querySelector("#continue-hearing"),
   humanVerdictOptions: document.querySelector("#human-verdict-options"),
   humanVerdictReason: document.querySelector("#human-verdict-reason"),
+  userNotes: document.querySelector("#user-notes"),
+  notesCount: document.querySelector("#notes-count"),
+  caseDocuments: document.querySelector("#case-documents"),
+  documentStatus: document.querySelector("#document-status"),
+  caseFileList: document.querySelector("#case-file-list"),
   projectInfoModal: document.querySelector("#project-info-modal"),
   notice: document.querySelector("#notice"),
   participantCount: document.querySelector("#participant-count"),
@@ -118,6 +138,12 @@ let owlTimer = 0;
 let typewriterTimer = 0;
 let typewriterResolve = null;
 let testimonyFollow = true;
+let typewriterNoiseBuffer = null;
+let lastTypingSoundAt = 0;
+let lastConfirmationDingAt = 0;
+let lastButtonSoundAt = 0;
+let lastOwlSoundAt = 0;
+let audioWarningShown = false;
 
 function setPhase(phase) {
   state.phase = phase;
@@ -216,6 +242,7 @@ function triggerOwl(reason, message) {
   elements.owlFrame.classList.add("is-anomalous");
   elements.owlMessage.textContent = message;
   elements.owlMessage.hidden = false;
+  playOwlSound(reason);
   window.clearTimeout(owlTimer);
   owlTimer = window.setTimeout(() => {
     elements.owlFrame.classList.remove("is-anomalous");
@@ -235,6 +262,170 @@ const voicePitchByMascot = Object.freeze({
   shell: 145,
 });
 
+function getAudioContext() {
+  const AudioContextType = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextType) return null;
+  if (!audioContext || audioContext.state === "closed") {
+    audioContext = new AudioContextType();
+    typewriterNoiseBuffer = null;
+  }
+  return audioContext;
+}
+
+function reportAudioFailure(error, message) {
+  if (audioWarningShown) return;
+  audioWarningShown = true;
+  showNotice(`${message}: ${error.message}`);
+}
+
+function withAudioContext(play, message) {
+  try {
+    const context = getAudioContext();
+    if (!context) return;
+    const run = () => {
+      if (context.state !== "running") return;
+      try {
+        play(context);
+      } catch (error) {
+        reportAudioFailure(error, message);
+      }
+    };
+    if (context.state === "running") {
+      run();
+    } else {
+      void context.resume().then(run).catch((error) => reportAudioFailure(error, message));
+    }
+  } catch (error) {
+    reportAudioFailure(error, message);
+  }
+}
+
+function playTypewriterTick() {
+  if (!state.uiSfx) return;
+  const timestamp = performance.now();
+  if (lastTypingSoundAt > 0 && timestamp - lastTypingSoundAt < 32) return;
+  lastTypingSoundAt = timestamp;
+
+  withAudioContext((context) => {
+    if (!typewriterNoiseBuffer || typewriterNoiseBuffer.sampleRate !== context.sampleRate) {
+      const sampleCount = Math.ceil(context.sampleRate * 0.022);
+      typewriterNoiseBuffer = context.createBuffer(1, sampleCount, context.sampleRate);
+      const samples = typewriterNoiseBuffer.getChannelData(0);
+      for (let index = 0; index < samples.length; index += 1) {
+        samples[index] = (Math.random() * 2 - 1) * (1 - index / samples.length);
+      }
+    }
+
+    const now = context.currentTime;
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const gain = context.createGain();
+    source.buffer = typewriterNoiseBuffer;
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1650 + Math.random() * 500, now);
+    filter.Q.setValueAtTime(0.8, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.11, now + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(context.destination);
+    source.start(now);
+    source.stop(now + 0.023);
+  }, "Keyboard sounds could not play");
+}
+
+function playConfirmationDing() {
+  if (!state.uiSfx) return;
+  const timestamp = performance.now();
+  if (lastConfirmationDingAt > 0 && timestamp - lastConfirmationDingAt < 120) return;
+  lastConfirmationDingAt = timestamp;
+
+  withAudioContext((context) => {
+    const now = context.currentTime;
+    for (const [frequency, offset] of [[880, 0], [1174, 0.095]]) {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const start = now + offset;
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.2, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.33);
+    }
+  }, "Confirmation sound could not play");
+}
+
+function playUiToneSequence(notes, { waveform = "triangle", peakGain = 0.12, duration = 0.12, errorMessage } = {}) {
+  if (!state.uiSfx) return;
+  withAudioContext((context) => {
+    const now = context.currentTime;
+    for (const [frequency, offset] of notes) {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const start = now + offset;
+      oscillator.type = waveform;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(peakGain, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.01);
+    }
+  }, errorMessage);
+}
+
+function playPocketwatchSound(isOpening) {
+  const notes = isOpening ? [[920, 0], [1260, 0.075]] : [[1260, 0], [920, 0.075]];
+  playUiToneSequence(notes, {
+    waveform: "sine",
+    peakGain: 0.13,
+    duration: 0.055,
+    errorMessage: "Pocketwatch sound could not play",
+  });
+}
+
+function playOwlSound(reason) {
+  const timestamp = performance.now();
+  if (lastOwlSoundAt > 0 && timestamp - lastOwlSoundAt < 1200) return;
+  lastOwlSoundAt = timestamp;
+  const motif = reason === "offline"
+    ? { notes: [[520, 0], [390, 0.14]], waveform: "sine" }
+    : reason === "abuse"
+      ? { notes: [[210, 0], [155, 0.11], [210, 0.22]], waveform: "sawtooth" }
+      : { notes: [[660, 0], [470, 0.12], [660, 0.24]], waveform: "triangle" };
+  playUiToneSequence(motif.notes, {
+    waveform: motif.waveform,
+    peakGain: 0.16,
+    duration: 0.18,
+    errorMessage: "The Owl's sound could not play",
+  });
+}
+
+function playButtonSound(button) {
+  if (!state.uiSfx || button.disabled || button.getAttribute("aria-disabled") === "true") return;
+  if (button.id === "gavel") return;
+  if (button.id === "history-toggle") {
+    playPocketwatchSound(elements.hearingPanel.hidden);
+    return;
+  }
+  const timestamp = performance.now();
+  if (lastButtonSoundAt > 0 && timestamp - lastButtonSoundAt < 45) return;
+  lastButtonSoundAt = timestamp;
+  playUiToneSequence([[1120, 0]], {
+    waveform: "square",
+    peakGain: 0.045,
+    duration: 0.028,
+    errorMessage: "Button sound could not play",
+  });
+}
+
 function playVoiceBlip(mascotId, character, index) {
   if (!state.voiceSfx || index % 4 !== 0 || !/[a-z]/i.test(character)
     || !audioContext || audioContext.state !== "running") return;
@@ -247,7 +438,7 @@ function playVoiceBlip(mascotId, character, index) {
     oscillator.type = "square";
     oscillator.frequency.setValueAtTime(basePitch + vowelLift + (index % 5) * 7, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.018, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.055, now + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
@@ -323,6 +514,97 @@ function setDocketError(message) {
   elements.docketError.hidden = !message;
 }
 
+function getUploadLimits() {
+  const configured = state.config?.uploadLimits || {};
+  return {
+    maxFiles: configured.maxFiles || DEFAULT_UPLOAD_LIMITS.maxFiles,
+    maxFileBytes: configured.maxFileBytes || DEFAULT_UPLOAD_LIMITS.maxFileBytes,
+    maxTotalFileBytes: configured.maxTotalFileBytes || DEFAULT_UPLOAD_LIMITS.maxTotalFileBytes,
+    maxUserNotesChars: configured.maxUserNotesChars || DEFAULT_UPLOAD_LIMITS.maxUserNotesChars,
+  };
+}
+
+function setDocumentStatus(message, isError = false) {
+  elements.documentStatus.textContent = message;
+  elements.documentStatus.classList.toggle("is-error", isError);
+}
+
+function updateNotesCount() {
+  const limit = getUploadLimits().maxUserNotesChars;
+  elements.notesCount.textContent = `${elements.userNotes.value.length.toLocaleString()} / ${limit.toLocaleString()}`;
+}
+
+function formatFileSize(bytes) {
+  return bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function renderCaseFiles() {
+  const items = state.selectedFiles.map((file, index) => {
+    const row = document.createElement("li");
+    row.className = "case-file-item";
+
+    const name = document.createElement("span");
+    name.className = "case-file-name";
+    name.textContent = `${file.name} · ${formatFileSize(file.size)}`;
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "case-file-remove";
+    remove.dataset.removeFile = String(index);
+    remove.setAttribute("aria-label", `Remove ${file.name}`);
+    remove.textContent = "REMOVE";
+
+    row.append(name, remove);
+    return row;
+  });
+  elements.caseFileList.replaceChildren(...items);
+  elements.caseFileList.hidden = items.length === 0;
+}
+
+function handleCaseFileSelection() {
+  const pickedFiles = [...elements.caseDocuments.files];
+  elements.caseDocuments.value = "";
+  if (!pickedFiles.length) return;
+
+  const limits = getUploadLimits();
+  const errors = [];
+  let totalBytes = state.selectedFiles.reduce((total, file) => total + file.size, 0);
+
+  for (const file of pickedFiles) {
+    const extension = `.${file.name.split(".").at(-1)?.toLowerCase() || ""}`;
+    if (!CASE_FILE_EXTENSIONS.has(extension)) {
+      errors.push(`${file.name}: unsupported format.`);
+      continue;
+    }
+    if (!file.size || file.size > limits.maxFileBytes) {
+      errors.push(`${file.name}: each file must be ${formatFileSize(limits.maxFileBytes)} or smaller.`);
+      continue;
+    }
+    if (state.selectedFiles.some((selected) => selected.name === file.name
+      && selected.size === file.size && selected.lastModified === file.lastModified)) {
+      errors.push(`${file.name}: already attached.`);
+      continue;
+    }
+    if (state.selectedFiles.length >= limits.maxFiles) {
+      errors.push(`Attach no more than ${limits.maxFiles} files.`);
+      continue;
+    }
+    if (totalBytes + file.size > limits.maxTotalFileBytes) {
+      errors.push(`Combined files must not exceed ${formatFileSize(limits.maxTotalFileBytes)}.`);
+      continue;
+    }
+    state.selectedFiles.push(file);
+    totalBytes += file.size;
+  }
+
+  renderCaseFiles();
+  const count = state.selectedFiles.length;
+  const summary = count ? `${count} file${count === 1 ? "" : "s"} attached.` : "No files attached.";
+  setDocumentStatus(errors.length ? `${summary} ${errors.join(" ")}` : summary, errors.length > 0);
+}
+
 function revealCourtroom() {
   if (state.phase !== "loading") return;
   setPhase("opening");
@@ -341,7 +623,13 @@ function revealCourtroom() {
 function openDocket() {
   setDocketError("");
   elements.topic.value = "";
+  elements.userNotes.value = "";
+  elements.caseDocuments.value = "";
+  state.selectedFiles = [];
   updateTopicCount();
+  updateNotesCount();
+  renderCaseFiles();
+  setDocumentStatus("No files attached.");
   if (!elements.docketModal.open) elements.docketModal.showModal();
   window.setTimeout(() => elements.topic.focus(), 0);
 }
@@ -427,9 +715,13 @@ function appendCitedText(container, text, turnIndex) {
     if (match[1] === "D") {
       const documentSource = state.debate?.evidence?.documents?.find((item) => item.number === number);
       if (documentSource) {
-        const label = document.createElement("span");
-        label.className = "document-citation";
+        const label = document.createElement("button");
+        label.type = "button";
+        label.className = "citation-reference document-citation";
+        label.dataset.document = String(number);
+        label.dataset.turn = String(turnIndex);
         label.title = documentSource.name;
+        label.setAttribute("aria-label", `Open user-provided document ${documentSource.name}`);
         label.textContent = match[0];
         container.append(label);
       } else {
@@ -557,16 +849,33 @@ function renderVerdict() {
     claimsHeading.className = "eyebrow";
     claimsHeading.textContent = "CLAIMS REVIEWED";
     const claims = document.createElement("ul");
+    const turnIndex = Math.max(0, (state.debate?.conversation?.length || 1) - 1);
     for (const claim of audit.claims) {
       const item = document.createElement("li");
-      item.textContent = `${claim.status}: ${claim.claim} — ${claim.reasoning}`;
+      item.append(document.createTextNode(`${claim.status}: ${claim.claim} — ${claim.reasoning}`));
+      const sourceNumbers = Array.isArray(claim.sourceNumbers) ? claim.sourceNumbers : [];
+      const documentNumbers = Array.isArray(claim.documentNumbers) ? claim.documentNumbers : [];
+      if (sourceNumbers.length || documentNumbers.length) {
+        item.append(document.createTextNode(" Evidence: "));
+        for (const number of sourceNumbers) {
+          const button = createCitationReference("source", number, turnIndex, `[${number}]`);
+          item.append(button, document.createTextNode(" "));
+        }
+        for (const number of documentNumbers) {
+          const documentSource = state.debate?.evidence?.documents?.find((entry) => entry.number === number);
+          if (!documentSource) continue;
+          const button = createCitationReference("document", number, turnIndex, `[D${number}]`, documentSource.name);
+          item.append(button, document.createTextNode(" "));
+        }
+      }
       claims.append(item);
     }
     content.push(claimsHeading, claims);
   }
 
   const sources = state.debate?.evidence?.sources || [];
-  if (sources.length) {
+  const documents = state.debate?.evidence?.documents || [];
+  if (sources.length || documents.length) {
     const sourcesHeading = document.createElement("p");
     sourcesHeading.className = "eyebrow";
     sourcesHeading.textContent = "EXHIBITS";
@@ -584,10 +893,33 @@ function renderVerdict() {
       item.append(button);
       sourceList.append(item);
     }
+    for (const documentSource of documents) {
+      const item = document.createElement("li");
+      const button = createCitationReference(
+        "document",
+        documentSource.number,
+        Math.max(0, (state.debate?.conversation?.length || 1) - 1),
+        `[D${documentSource.number}] ${documentSource.name}`,
+        documentSource.name,
+      );
+      item.append(button);
+      sourceList.append(item);
+    }
     content.push(sourcesHeading, sourceList);
   }
   elements.verdict.replaceChildren(...content);
   elements.verdict.hidden = false;
+}
+
+function createCitationReference(kind, number, turnIndex, label, title = "") {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `citation-reference ${kind}-citation`;
+  button.dataset[kind] = String(number);
+  button.dataset.turn = String(turnIndex);
+  button.textContent = label;
+  if (title) button.title = title;
+  return button;
 }
 
 function revealHearingRecord() {
@@ -836,7 +1168,7 @@ async function addLiveTurn(payload) {
   }
   const index = state.debate.conversation.length;
   state.streamTurn += 1;
-  state.debate.evidence = payload.evidence;
+  if (payload.evidence) state.debate.evidence = payload.evidence;
   state.debate.conversation.push(payload.message);
   const mascot = mascotForMessage(payload.message, index);
   if (state.calledMascotId === mascot.id) state.calledMascotId = "";
@@ -890,6 +1222,7 @@ async function parseSseFrame(frame) {
 function resetHearing(topic) {
   state.topic = topic;
   state.debate = null;
+  state.activeDocumentFiles = new Map();
   state.debateId = "";
   state.streamTurn = 0;
   state.awaitingNext = false;
@@ -925,9 +1258,16 @@ function resetHearing(topic) {
 async function startDebate(event) {
   event.preventDefault();
   const topic = elements.topic.value.trim();
+  const userText = elements.userNotes.value.trim();
+  const limits = getUploadLimits();
   if (topic.length < 8 || topic.length > 500) {
     setDocketError("Enter a case topic between 8 and 500 characters.");
     elements.topic.focus();
+    return;
+  }
+  if (userText.length > limits.maxUserNotesChars) {
+    setDocketError(`Your typed notes must be ${limits.maxUserNotesChars.toLocaleString()} characters or fewer.`);
+    elements.userNotes.focus();
     return;
   }
   if (!state.config) {
@@ -940,16 +1280,31 @@ async function startDebate(event) {
   }
 
   const requestedMascotId = state.calledMascotId;
+  const submittedFiles = [...state.selectedFiles];
   resetHearing(topic);
+  const documentNumberOffset = userText ? 1 : 0;
+  state.activeDocumentFiles = new Map(
+    submittedFiles.map((file, index) => [index + documentNumberOffset + 1, file]),
+  );
   elements.fileCase.disabled = true;
   elements.fileCase.textContent = "CALLING THE WITNESSES...";
   elements.docketModal.close();
   hideNotice();
+  const hasImages = state.selectedFiles.some((file) => /\.(png|jpe?g|webp)$/i.test(file.name));
+  elements.liveStatus.textContent = hasImages
+    ? "Reading printed English text from your images on the court server..."
+    : state.selectedFiles.length || userText
+      ? "Preparing your user-provided case materials..."
+      : "Gathering available evidence...";
   setPhase("researching");
 
   try {
     const form = new FormData();
     form.set("topic", topic);
+    form.set("userText", userText);
+    for (const file of state.selectedFiles) {
+      form.append("documents", file, file.name);
+    }
     if (requestedMascotId) form.set("requestedMascotId", requestedMascotId);
     state.calledMascotId = "";
     updateBenchSprites("");
@@ -996,6 +1351,12 @@ async function startDebate(event) {
       elements.hearingState.textContent = "THE COURT HAS CALLED ORDER";
       setSpeaker(state.activeSpeaker, { interrupted: true, stance: "INTERRUPTED BY THE JUDGE" });
       setPhase("paused");
+    } else if ([400, 413, 415, 422].includes(error.status) && !state.debate?.conversation?.length) {
+      setDocketError(error.message || "The case materials could not be read.");
+      if (!elements.docketModal.open) elements.docketModal.showModal();
+      elements.hearingLabel.textContent = "MATERIALS NEED ATTENTION";
+      elements.hearingState.textContent = "THE CLERK NEEDS ATTENTION";
+      setPhase("ready");
     } else {
       elements.liveStatus.textContent = error.message || "The hearing could not be completed.";
       elements.hearingLabel.textContent = "HEARING PAUSED";
@@ -1173,9 +1534,13 @@ function showCitation(number, turnIndex) {
   const source = state.debate?.evidence?.sources?.find((item) => item.number === number);
   const url = source && safeHttpUrl(source.url);
   if (!source || !url) return;
+  clearCitationPreview();
   const mascot = mascotForMessage(state.debate?.conversation?.[turnIndex], turnIndex);
   setMascotImage(elements.citationAvatar, elements.citationFallback, mascot, "t6");
   elements.citationAvatar.alt = `${mascot.name} looking up at the cited source`;
+  elements.citationFrame.title = "Cited webpage preview";
+  elements.citationImage.alt = "Cited image source";
+  elements.citationKind.textContent = "EXHIBIT · WEB SOURCE IN THE RECORD";
   elements.citationTitle.textContent = source.title || "Cited source";
   const parsedUrl = new URL(url);
   elements.citationHost.textContent = parsedUrl.hostname;
@@ -1188,10 +1553,14 @@ function showCitation(number, turnIndex) {
   elements.citationExcerpt.textContent = excerpt ? `Source excerpt: “${excerpt}”` : "";
   elements.citationExcerpt.hidden = !excerpt;
   elements.citationLink.href = url;
+  elements.citationLink.textContent = "OPEN ORIGINAL ↗";
+  elements.citationLink.hidden = false;
+  elements.citationLink.removeAttribute("download");
   elements.citationFrame.hidden = false;
   elements.citationFrame.src = "about:blank";
   elements.citationImage.hidden = true;
-  elements.citationImage.removeAttribute("src");
+  elements.citationDocumentPreview.hidden = true;
+  elements.citationPreviewNote.textContent = "Some publishers block in-app previews. Read the source excerpt or use OPEN ORIGINAL for the full page.";
   const imageUrl = /\.(?:png|jpe?g|gif|webp|avif)(?:$|[?#])/i.test(url);
   if (imageUrl) {
     elements.citationFrame.hidden = true;
@@ -1203,6 +1572,77 @@ function showCitation(number, turnIndex) {
     elements.citationFrame.src = url;
   }
   elements.citationModal.showModal();
+}
+
+function showDocumentCitation(number, turnIndex) {
+  const documentSource = state.debate?.evidence?.documents?.find((item) => item.number === number);
+  if (!documentSource) return;
+  clearCitationPreview();
+  const mascot = mascotForMessage(state.debate?.conversation?.[turnIndex], turnIndex);
+  setMascotImage(elements.citationAvatar, elements.citationFallback, mascot, "t6");
+  elements.citationAvatar.alt = `${mascot.name} looking up at the cited document`;
+  elements.citationKind.textContent = "EXHIBIT · USER-PROVIDED DOCUMENT";
+  elements.citationTitle.textContent = documentSource.name || `User document D${number}`;
+  elements.citationHost.textContent = "LOCAL CASE MATERIAL";
+  elements.citationUrlDisplay.textContent = `[D${number}] ${documentSource.name || "User-provided document"}`.slice(0, 180);
+  const message = state.debate.conversation?.[turnIndex];
+  const speaker = message?.persona?.name || mascot.name;
+  elements.citationSpeaker.textContent = `${speaker.toUpperCase()} · ${message?.persona?.stance || "TESTIMONY"}`;
+  elements.citationContext.textContent = `User-provided exhibit [D${number}] was cited in ${speaker}'s testimony. The extracted text is shown below; the original file is available when supported.`;
+  const documentText = typeof documentSource.text === "string" ? documentSource.text : "";
+  elements.citationExcerpt.textContent = documentText;
+  elements.citationExcerpt.hidden = !documentText;
+  elements.citationFrame.hidden = true;
+  elements.citationImage.hidden = true;
+  elements.citationDocumentPreview.hidden = false;
+  elements.citationDocumentText.textContent = documentText || "No readable text was extracted from this document.";
+  elements.citationPreviewNote.hidden = true;
+  elements.citationLink.hidden = true;
+  elements.citationLink.removeAttribute("download");
+
+  const file = state.activeDocumentFiles.get(number);
+  if (file) {
+    const objectUrl = URL.createObjectURL(file);
+    state.citationObjectUrl = objectUrl;
+    const lowerName = file.name.toLowerCase();
+    const isPdf = lowerName.endsWith(".pdf");
+    const isImage = /\.(png|jpe?g|webp)$/.test(lowerName);
+    const isDocx = lowerName.endsWith(".docx");
+    elements.citationLink.href = objectUrl;
+    elements.citationLink.hidden = false;
+    if (isDocx) {
+      elements.citationLink.textContent = "DOWNLOAD ORIGINAL ↗";
+      elements.citationLink.download = file.name;
+    } else {
+      elements.citationLink.textContent = "OPEN ORIGINAL ↗";
+    }
+
+    if (isPdf) {
+      elements.citationDocumentPreview.hidden = true;
+      elements.citationFrame.hidden = false;
+      elements.citationFrame.title = `${file.name} PDF preview`;
+      elements.citationFrame.src = objectUrl;
+      elements.citationPreviewNote.textContent = "If the PDF preview is unavailable, use OPEN ORIGINAL to view it in a new tab.";
+      elements.citationPreviewNote.hidden = false;
+    } else if (isImage) {
+      elements.citationDocumentPreview.hidden = true;
+      elements.citationImage.hidden = false;
+      elements.citationImage.alt = `User-provided image ${file.name}`;
+      elements.citationImage.src = objectUrl;
+    }
+  }
+  elements.citationModal.showModal();
+}
+
+function clearCitationPreview() {
+  elements.citationFrame.src = "about:blank";
+  elements.citationImage.removeAttribute("src");
+  elements.citationDocumentText.textContent = "";
+  elements.citationDocumentPreview.hidden = true;
+  if (state.citationObjectUrl) {
+    URL.revokeObjectURL(state.citationObjectUrl);
+    state.citationObjectUrl = "";
+  }
 }
 
 async function playGavelSound() {
@@ -1221,7 +1661,7 @@ async function playGavelSound() {
     oscillator.frequency.setValueAtTime(145, now);
     oscillator.frequency.exponentialRampToValueAtTime(48, now + 0.13);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.24, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.34, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
@@ -1367,6 +1807,20 @@ elements.projectInfoModal.addEventListener("click", (event) => {
   if (event.target === elements.projectInfoModal) elements.projectInfoModal.close();
 });
 elements.topic.addEventListener("input", updateTopicCount);
+elements.userNotes.addEventListener("input", updateNotesCount);
+elements.caseDocuments.addEventListener("change", handleCaseFileSelection);
+elements.caseFileList.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const removeButton = event.target.closest("[data-remove-file]");
+  if (!removeButton) return;
+  const index = Number(removeButton.dataset.removeFile);
+  if (!Number.isSafeInteger(index) || index < 0 || index >= state.selectedFiles.length) return;
+  state.selectedFiles.splice(index, 1);
+  renderCaseFiles();
+  setDocumentStatus(state.selectedFiles.length
+    ? `${state.selectedFiles.length} file${state.selectedFiles.length === 1 ? "" : "s"} attached.`
+    : "No files attached.");
+});
 elements.docketForm.addEventListener("submit", startDebate);
 document.querySelector("#close-docket").addEventListener("click", () => elements.docketModal.close());
 document.querySelector("#cancel-docket").addEventListener("click", () => elements.docketModal.close());
@@ -1434,6 +1888,32 @@ elements.voiceToggle.addEventListener("click", async () => {
     showNotice(`Character voice effects could not start: ${error.message}`);
   }
 });
+elements.uiSfxToggle.addEventListener("click", () => {
+  state.uiSfx = !state.uiSfx;
+  elements.uiSfxToggle.setAttribute("aria-pressed", String(state.uiSfx));
+  elements.uiSfxToggle.textContent = `UI SFX: ${state.uiSfx ? "ON" : "OFF"}`;
+});
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest("button, [role='button']");
+  if (button) playButtonSound(button);
+}, true);
+
+document.addEventListener("keydown", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const editor = event.target.closest("input, textarea, [contenteditable='true'], [role='textbox']");
+  if (!editor || editor.matches(":disabled, [readonly]") || event.isComposing
+    || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (editor instanceof HTMLInputElement
+    && ["button", "submit", "reset", "checkbox", "radio", "file", "range", "color"].includes(editor.type)) return;
+  if (event.key === "Enter") {
+    playConfirmationDing();
+  } else if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") {
+    playTypewriterTick();
+  }
+}, true);
+document.addEventListener("submit", playConfirmationDing, true);
 
 const mascotBench = document.querySelector("#mascot-bench");
 mascotBench.addEventListener("click", (event) => {
@@ -1457,6 +1937,11 @@ elements.conversation.addEventListener("click", (event) => {
 });
 
 elements.conversation.addEventListener("click", (event) => {
+  const documentButton = event.target.closest("button[data-document]");
+  if (documentButton) {
+    showDocumentCitation(Number(documentButton.dataset.document), Number(documentButton.dataset.turn));
+    return;
+  }
   const link = event.target.closest("a[data-source]");
   if (!link) return;
   event.preventDefault();
@@ -1464,8 +1949,13 @@ elements.conversation.addEventListener("click", (event) => {
 });
 
 elements.verdict.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-source]");
-  if (button) showCitation(Number(button.dataset.source), Number(button.dataset.turn));
+  const button = event.target.closest("button[data-source], button[data-document]");
+  if (!button) return;
+  if (button.dataset.document) {
+    showDocumentCitation(Number(button.dataset.document), Number(button.dataset.turn));
+  } else {
+    showCitation(Number(button.dataset.source), Number(button.dataset.turn));
+  }
 });
 
 elements.quoteForm.addEventListener("submit", (event) => {
@@ -1535,8 +2025,9 @@ elements.citationModal.addEventListener("click", (event) => {
   if (event.target === elements.citationModal) elements.citationModal.close();
 });
 elements.citationModal.addEventListener("close", () => {
-  elements.citationFrame.src = "about:blank";
-  elements.citationImage.removeAttribute("src");
+  clearCitationPreview();
+  elements.citationLink.href = "#";
+  elements.citationLink.removeAttribute("download");
 });
 elements.docketModal.addEventListener("click", (event) => {
   if (event.target === elements.docketModal) elements.docketModal.close();

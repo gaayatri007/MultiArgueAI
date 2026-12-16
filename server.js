@@ -2,10 +2,13 @@ const http = require("node:http");
 const path = require("node:path");
 const fs = require("node:fs");
 const Busboy = require("busboy");
-const mammoth = require("mammoth");
-const { PDFParse } = require("pdf-parse");
 const { randomUUID, timingSafeEqual } = require("node:crypto");
 const { PROVIDERS, callProvider } = require("./providers");
+const {
+  extractDocuments,
+  MAX_DOCUMENT_TEXT_CHARS,
+  SUPPORTED_EXTENSIONS,
+} = require("./document-extraction");
 const {
   XAI_ALIGNMENT_KEYS,
   XAI_ALIGNMENT_PERSONAS,
@@ -16,13 +19,17 @@ const PORT = Number(process.env.PORT) || 3000;
 const MAX_FILES = 5;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_TOTAL_FILE_BYTES = 10 * 1024 * 1024;
-const MAX_DOCUMENT_TEXT_CHARS = 50_000;
-const MAX_REQUEST_BYTES = MAX_TOTAL_FILE_BYTES + 256 * 1024;
+const MAX_USER_NOTES_CHARS = 15_000;
+const MAX_MULTIPART_FIELD_BYTES = 512_000;
+const MAX_MULTIPART_FIELDS = 16;
+const MAX_REQUEST_BYTES = MAX_TOTAL_FILE_BYTES + 768 * 1024;
+const MAX_WEB_SOURCES = 20;
+const MAX_SEARCH_RESULTS_PER_PROVIDER = 10;
+const MIN_WEB_SOURCES_WITHOUT_UPLOADS = 8;
 const MAX_ACTIVE_DEBATES = 3;
 const MAX_ACTIVE_RULINGS = 3;
 const MAX_TESTIMONY_WORDS = 150;
 const MAX_CONTEXT_TURNS = 12;
-const SUPPORTED_EXTENSIONS = new Set([".pdf", ".docx", ".txt", ".csv"]);
 const GEMINI_WEB_SEARCH_MODE = process.env.GEMINI_WEB_SEARCH?.trim().toLowerCase() || "auto";
 if (!["auto", "on", "off"].includes(GEMINI_WEB_SEARCH_MODE)) {
   throw new Error("GEMINI_WEB_SEARCH must be auto, on, or off.");
@@ -261,7 +268,12 @@ function readMultipartBody(req) {
     try {
       parser = Busboy({
         headers: req.headers,
-        limits: { fields: 10, fieldSize: 120_000, files: MAX_FILES, fileSize: MAX_FILE_BYTES },
+        limits: {
+          fields: MAX_MULTIPART_FIELDS,
+          fieldSize: MAX_MULTIPART_FIELD_BYTES,
+          files: MAX_FILES,
+          fileSize: MAX_FILE_BYTES,
+        },
       });
     } catch {
       reject(requestError("Send a valid multipart form with the topic and selected provider.", 400));
@@ -334,57 +346,6 @@ function readMultipartBody(req) {
     });
     req.pipe(parser);
   });
-}
-
-async function extractDocument(upload) {
-  const extension = path.extname(upload.filename).toLowerCase();
-  if (!SUPPORTED_EXTENSIONS.has(extension)) {
-    throw requestError(`${upload.filename || "A document"} has an unsupported format. Use PDF, DOCX, TXT, or CSV.`, 415);
-  }
-
-  let text;
-  try {
-    if (extension === ".pdf") {
-      const parser = new PDFParse({ data: upload.buffer });
-      try {
-        const result = await parser.getText();
-        text = result.text;
-      } finally {
-        await parser.destroy();
-      }
-    } else if (extension === ".docx") {
-      const result = await mammoth.extractRawText({ buffer: upload.buffer });
-      text = result.value;
-    } else {
-      text = upload.buffer.toString("utf8");
-    }
-  } catch {
-    throw requestError(`Could not extract text from ${upload.filename}. Check that the file is valid and not password-protected.`, 422);
-  }
-
-  text = String(text || "").replace(/\0/g, "").trim();
-  if (!text) {
-    const hint = extension === ".pdf" ? " Scanned PDFs need OCR and are not supported yet." : "";
-    throw requestError(`No readable text was found in ${upload.filename}.${hint}`, 422);
-  }
-  return { name: upload.filename, text };
-}
-
-async function extractDocuments(uploads) {
-  const documents = [];
-  let remainingChars = MAX_DOCUMENT_TEXT_CHARS;
-  let truncated = false;
-
-  for (const upload of uploads) {
-    const document = await extractDocument(upload);
-    if (document.text.length > remainingChars) {
-      document.text = document.text.slice(0, remainingChars);
-      truncated = true;
-    }
-    remainingChars -= document.text.length;
-    documents.push(document);
-  }
-  return { documents, truncated };
 }
 
 function documentContext(documents) {
@@ -485,6 +446,9 @@ function buildConversationPrompt({ topic, evidence, persona, priorMessages, stee
   const omittedTurnsNote = priorMessages.length > recentMessages.length
     ? `\nEarlier arguments remain in the court record; this response uses the most recent ${MAX_CONTEXT_TURNS} turns for context.`
     : "";
+  const webSources = evidence.sources
+    .map((source) => `[${source.number}] ${source.title || "Web source"}\nURL: ${source.url}${source.snippet ? `\nExcerpt: ${source.snippet}` : ""}`)
+    .join("\n\n");
 
   return `You are participating in a live adversarial debate about this topic:
 "${topic}"
@@ -501,17 +465,25 @@ You must:
 - Address the exact topic in your first sentence and make one useful, distinct argument.
 - Reply to the previous speaker when there is one; avoid filler, meta-commentary, and unrelated hypotheticals.
 - Keep the spoken argument between 75 and 150 words. Aim for roughly 100 words, stay focused, and ground claims in the evidence.
-- Use [1], [2], etc. only for web sources in the evidence brief.
+- Use [1], [2], etc. only for web sources in the web source index below.
 - Use [D1], [D2], etc. only for user documents.
-- Cite every material factual claim when a usable citation exists.
+- Inline citations are mandatory when evidence references are available: include at least two distinct citations when two or more usable references exist, and cite at least one web source whenever web sources are available.
+- Put citations directly after the claims they support. Reuse an accurate citation when needed, but do not pad with unrelated sources.
+- Cite every material factual claim; clearly frame unsupported points as opinion or uncertainty.
+- Use only numbered references present in the web source index or user-document list. If none can support a factual point, qualify or omit that point rather than inventing evidence.
 - Concede a strong point if the evidence warrants it.
 - Challenge vague claims, hidden assumptions, weak analogies, and unsupported leaps.
 - Never invent sources, quotations, statistics, or facts.
-- Do not discuss missing documents, search failures, or absent evidence. Do not treat missing evidence as proof.
-- Use only numbered sources present in the evidence brief; qualify or omit unsupported claims.
+- Do not treat missing evidence as proof.
+
+WEB SOURCE INDEX — these external sources are searched for every hearing, including hearings with uploaded documents:
+${webSources || "No external web sources were returned for this hearing."}
 
 EVIDENCE BRIEF:
 ${evidence.text || "No evidence brief was returned."}
+
+USER-PROVIDED DOCUMENT TEXT:
+${documentContext(evidence.documents) || "No documents attached."}
 
 PRIOR CONVERSATION:
 ${previousTurns || "No prior message. Open the debate with your strongest evidence-grounded case."}
@@ -531,9 +503,7 @@ function buildAuditPrompt({ topic, evidence, conversation }) {
   const sourceList = evidence.sources
     .map((source, index) => `[${index + 1}] ${source.title} — ${source.url}`)
     .join("\n");
-  const documentList = evidence.documents
-    .map((document, index) => `[D${index + 1}] ${document.name}`)
-    .join("\n");
+  const documentContent = documentContext(evidence.documents);
   const recentConversation = conversation.slice(-MAX_CONTEXT_TURNS);
   const conversationText = recentConversation.map((message) => (
     `${message.persona.name} (${message.persona.stance}): ${message.text}`
@@ -552,7 +522,7 @@ Web sources actually returned by search (use only these URLs):
 ${sourceList || "No linkable web sources were returned."}
 
 User-provided documents:
-${documentList || "No documents attached."}
+${documentContent || "No documents attached."}
 
 Recent conversation:
 ${omittedTurnsNote}
@@ -655,7 +625,49 @@ async function runConversationTurn({ topic, evidence, persona, priorMessages, pa
       { maxOutputTokens: 1800, signal },
     );
   }
-  return limitTestimonyWords(result.text);
+  let text = limitTestimonyWords(result.text);
+  if (!hasRequiredCitationCoverage(text, evidence)) {
+    const correctionPrompt = `${prompt}
+
+MANDATORY CITATION CORRECTION:
+The previous draft did not include enough valid inline citations. Rewrite it within 75–150 words, using at least two distinct available references when possible and at least one web citation if any web sources are listed. Cite only the listed sources and documents; do not invent references.`;
+    result = await callProvider(
+      participant.id,
+      apiKey,
+      participant.defaultModel,
+      correctionPrompt,
+      { maxOutputTokens: 1800, signal },
+    );
+    text = limitTestimonyWords(result.text);
+    if (!hasRequiredCitationCoverage(text, evidence)) {
+      throw requestError("The speaker could not produce an argument with enough valid citations. Try the turn again when the evidence sources are available.", 502);
+    }
+  }
+  return text;
+}
+
+function hasRequiredCitationCoverage(text, evidence) {
+  const availableWeb = new Set(evidence.sources.map((source) => Number(source.number))
+    .filter((number) => Number.isSafeInteger(number) && number > 0));
+  const availableDocuments = new Set(evidence.documents.map((document) => Number(document.number))
+    .filter((number) => Number.isSafeInteger(number) && number > 0));
+  const requiredReferences = Math.min(2, availableWeb.size + availableDocuments.size);
+  if (!requiredReferences) return true;
+
+  const markers = [...String(text || "").matchAll(/\[(D?)(\d+)\]/g)];
+  if (!markers.length) return false;
+  const used = new Set();
+  let hasWebCitation = false;
+  for (const [, documentMarker, digits] of markers) {
+    const number = Number(digits);
+    const isAvailable = documentMarker
+      ? availableDocuments.has(number)
+      : availableWeb.has(number);
+    if (!isAvailable) return false;
+    if (!documentMarker) hasWebCitation = true;
+    used.add(`${documentMarker}${number}`);
+  }
+  return used.size >= requiredReferences && (!availableWeb.size || hasWebCitation);
 }
 
 function limitTestimonyWords(text) {
@@ -738,15 +750,16 @@ async function searchNews(topic, signal) {
     const title = decodeXmlText(item.match(/<title>([\s\S]*?)<\/title>/i)?.[1]);
     const link = decodeXmlText(item.match(/<link>([\s\S]*?)<\/link>/i)?.[1]);
     const publisher = decodeXmlText(item.match(/<source\b[^>]*>([\s\S]*?)<\/source>/i)?.[1]);
+    const description = decodeXmlText(item.match(/<description>([\s\S]*?)<\/description>/i)?.[1]).slice(0, 1200);
     if (!title || !link) continue;
     const parsed = new URL(link);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") continue;
     sources.push({
       title: publisher ? `${title} — ${publisher}` : title,
       url: parsed.href,
-      ...(publisher ? { snippet: `Reported by ${publisher}.` } : {}),
+      ...(description ? { snippet: description } : publisher ? { snippet: `Reported by ${publisher}.` } : {}),
     });
-    if (sources.length === 4) break;
+    if (sources.length === MAX_SEARCH_RESULTS_PER_PROVIDER) break;
   }
   return sources;
 }
@@ -755,7 +768,7 @@ async function searchResearch(topic, signal) {
   const url = new URL("https://api.openalex.org/works");
   url.searchParams.set("search", topic);
   url.searchParams.set("filter", "language:en");
-  url.searchParams.set("per-page", "8");
+  url.searchParams.set("per-page", String(MAX_SEARCH_RESULTS_PER_PROVIDER * 2));
   const response = await fetch(url, {
     headers: { accept: "application/json", "user-agent": "ArgueAI/1.0 (live evidence search)" },
     signal: searchSignal(signal),
@@ -783,21 +796,107 @@ async function searchResearch(topic, signal) {
       url: parsed.href,
       ...(abstract ? { snippet: abstract.slice(0, 1200) } : {}),
     });
-    if (sources.length === 4) break;
+    if (sources.length === MAX_SEARCH_RESULTS_PER_PROVIDER) break;
   }
   return sources;
 }
 
-async function liveWebSearch(topic, signal) {
+async function searchCrossref(topic, signal) {
+  const url = new URL("https://api.crossref.org/works");
+  url.searchParams.set("query.bibliographic", topic);
+  url.searchParams.set("rows", String(MAX_SEARCH_RESULTS_PER_PROVIDER));
+  url.searchParams.set("select", "DOI,title,publisher,published,URL,abstract");
+  const response = await fetch(url, {
+    headers: { accept: "application/json", "user-agent": "ArgueAI/1.0 (live evidence search)" },
+    signal: searchSignal(signal),
+  });
+  if (!response.ok) throw new Error(`Crossref search returned HTTP ${response.status}.`);
+  const data = await response.json();
+  return (data.message?.items || []).flatMap((item) => {
+    const title = Array.isArray(item.title) ? item.title[0] : "";
+    const sourceUrl = item.URL || (item.DOI ? `https://doi.org/${item.DOI}` : "");
+    if (!title || !sourceUrl) return [];
+    const publishedYear = item.published?.["date-parts"]?.[0]?.[0];
+    return [{
+      title: [title, item.publisher, publishedYear].filter(Boolean).join(" — "),
+      url: sourceUrl,
+      ...(item.abstract ? { snippet: decodeXmlText(item.abstract).slice(0, 1200) } : {}),
+    }];
+  });
+}
+
+async function searchWikipedia(topic, signal) {
+  const url = new URL("https://en.wikipedia.org/w/api.php");
+  url.searchParams.set("action", "query");
+  url.searchParams.set("list", "search");
+  url.searchParams.set("srsearch", topic);
+  url.searchParams.set("srprop", "snippet");
+  url.searchParams.set("srlimit", String(MAX_SEARCH_RESULTS_PER_PROVIDER));
+  url.searchParams.set("format", "json");
+  url.searchParams.set("utf8", "1");
+  const response = await fetch(url, {
+    headers: { accept: "application/json", "user-agent": "ArgueAI/1.0 (live evidence search)" },
+    signal: searchSignal(signal),
+  });
+  if (!response.ok) throw new Error(`Wikipedia search returned HTTP ${response.status}.`);
+  const data = await response.json();
+  return (data.query?.search || []).map((page) => {
+    const title = String(page.title || "").trim();
+    return {
+      title: `${title} — Wikipedia`,
+      url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
+      ...(page.snippet ? { snippet: decodeXmlText(page.snippet).slice(0, 1200) } : {}),
+    };
+  }).filter((source) => source.title !== " — Wikipedia");
+}
+
+async function liveWebSearch(topic, signal, minimumSources = 1) {
   const results = await Promise.allSettled([
     searchResearch(topic, signal),
     searchNews(topic, signal),
   ]);
   const sources = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
-  if (!sources.length && results.every((result) => result.status === "rejected")) {
-    throw new AggregateError(results.map((result) => result.reason), "Both live web search services failed.");
+  const uniqueSources = new Map();
+  const addUniqueSources = (items) => {
+    for (const source of items) {
+      try {
+        const url = new URL(source.url);
+        if (url.protocol === "https:" || url.protocol === "http:") {
+          uniqueSources.set(url.href, { ...source, url: url.href });
+        }
+      } catch {
+        continue;
+      }
+    }
+  };
+  addUniqueSources(sources);
+
+  const fallbackErrors = [];
+  if (uniqueSources.size < minimumSources) {
+    try {
+      addUniqueSources(await searchCrossref(topic, signal));
+    } catch (error) {
+      fallbackErrors.push(error);
+    }
   }
-  return sources.slice(0, 8);
+
+  if (uniqueSources.size < minimumSources) {
+    try {
+      addUniqueSources(await searchWikipedia(topic, signal));
+    } catch (error) {
+      fallbackErrors.push(error);
+    }
+  }
+
+  if (uniqueSources.size < minimumSources) {
+    const unavailableServices = results.filter((result) => result.status === "rejected").length + fallbackErrors.length;
+    const serviceNote = unavailableServices ? " One or more search services were unavailable." : "";
+    throw requestError(
+      `The live search found ${uniqueSources.size} distinct external sources; at least ${minimumSources} are needed.${serviceNote} Broaden the topic or try again when search services are available.`,
+      503,
+    );
+  }
+  return [...uniqueSources.values()].slice(0, MAX_WEB_SOURCES);
 }
 
 function buildLiveResearchPrompt({ topic, documents, sources }) {
@@ -819,7 +918,7 @@ ${docs || "No documents attached."}
 Return a short evidence brief with a numbered list. For each source, explain what it supports and an important limitation. If a source does not support a factual claim, say so. Do not say that live search or documents are unavailable merely because they are absent; the debate UI will present that context separately.`;
 }
 
-async function runDebate({ topic, documents, requestedMascotId, onProgress, onTurn, signal }) {
+async function runDebate({ topic, documents, requestedMascotId, minimumWebSources, onProgress, onTurn, signal }) {
   const configuredProviders = getConfiguredProviders();
   const participants = getDebateParticipants(configuredProviders);
   if (!participants.length) throw requestError("No debate participants are configured.", 503);
@@ -834,13 +933,15 @@ async function runDebate({ topic, documents, requestedMascotId, onProgress, onTu
   const selectedDocuments = documents.map((document, index) => ({
     name: document.name,
     number: index + 1,
+    text: document.text,
   }));
 
   onProgress("research", "Searching live web sources and reviewing your documents...");
   let liveSources = [];
   try {
-    liveSources = await liveWebSearch(topic, signal);
+    liveSources = await liveWebSearch(topic, signal, minimumWebSources);
   } catch (error) {
+    if (minimumWebSources >= MIN_WEB_SOURCES_WITHOUT_UPLOADS) throw error;
     onProgress("sources", "Live web search could not be reached; proceeding only with uploaded documents and general knowledge.");
   }
 
@@ -911,6 +1012,24 @@ function parseJsonField(value, label) {
   }
 }
 
+function validateEvidenceContext(evidence) {
+  if (!Array.isArray(evidence.sources) || evidence.sources.length > MAX_WEB_SOURCES
+    || !Array.isArray(evidence.documents)
+    || evidence.documents.length > MAX_FILES + 1) {
+    throw requestError("The evidence context was invalid.", 400);
+  }
+  let documentTextLength = 0;
+  for (const document of evidence.documents) {
+    if (!document || typeof document.name !== "string" || typeof document.text !== "string") {
+      throw requestError("The user-provided document context was invalid.", 400);
+    }
+    documentTextLength += document.text.length;
+    if (documentTextLength > MAX_DOCUMENT_TEXT_CHARS) {
+      throw requestError("The user-provided document context is too long.", 413);
+    }
+  }
+}
+
 function getPersona(provider, personaId) {
   if (provider.persona.id === personaId) return provider.persona;
   const alignmentPersona = XAI_ALIGNMENT_PERSONAS.find((persona) => persona.id === personaId);
@@ -960,9 +1079,7 @@ async function runRegenerate({ topic, evidence, conversation, messageIndex, turn
   if (!evidence || typeof evidence.text !== "string") {
     throw requestError("The evidence context was missing.", 400);
   }
-  if (!Array.isArray(evidence.sources) || !Array.isArray(evidence.documents)) {
-    throw requestError("The evidence context was invalid.", 400);
-  }
+  validateEvidenceContext(evidence);
 
   const persona = getPersona(configuredProvider, personaId);
   const participant = {
@@ -1031,11 +1148,21 @@ async function handleDebate(req, res) {
     }
     for (const upload of uploads) {
       if (!SUPPORTED_EXTENSIONS.has(path.extname(upload.filename).toLowerCase())) {
-        throw requestError(`${upload.filename || "A document"} has an unsupported format. Use PDF, DOCX, TXT, or CSV.`, 415);
+        throw requestError(
+          `${upload.filename || "A document"} has an unsupported format. Use PDF, DOCX, TXT, CSV, PNG, JPG, or WebP.`,
+          415,
+        );
       }
     }
 
-    const extracted = await extractDocuments(uploads);
+    const userText = typeof fields.userText === "string" ? fields.userText.trim() : "";
+    if (userText.length > MAX_USER_NOTES_CHARS) {
+      throw requestError(`Your typed notes must be ${MAX_USER_NOTES_CHARS.toLocaleString()} characters or fewer.`, 413);
+    }
+    const documentUploads = userText
+      ? [{ filename: "Your typed notes.txt", buffer: Buffer.from(userText, "utf8") }, ...uploads]
+      : uploads;
+    const extracted = await extractDocuments(documentUploads);
     if (extracted.truncated) {
       fields.documentsTruncated = "true";
     }
@@ -1071,9 +1198,14 @@ async function handleDebate(req, res) {
         topic,
         documents: extracted.documents,
         requestedMascotId,
+        minimumWebSources: uploads.length ? 1 : MIN_WEB_SOURCES_WITHOUT_UPLOADS,
         onProgress: (message, detail) => sendEvent(res, "progress", { message, detail }),
         onTurn: (message, evidence, index) => {
-          sendEvent(res, "turn", { message, evidence, nextAvailable: true });
+          sendEvent(res, "turn", {
+            message,
+            ...(index === 0 ? { evidence } : {}),
+            nextAvailable: true,
+          });
           return waitForDebateContinue(debateId, index + 1, requestAbort.signal);
         },
         signal: requestAbort.signal,
@@ -1157,10 +1289,10 @@ async function handleJudge(req, res) {
         && message.persona && typeof message.persona.name === "string")) {
       throw requestError("The conversation was invalid.", 400);
     }
-    if (!evidence || typeof evidence.text !== "string"
-      || !Array.isArray(evidence.sources) || !Array.isArray(evidence.documents)) {
+    if (!evidence || typeof evidence.text !== "string") {
       throw requestError("The evidence context was invalid.", 400);
     }
+    validateEvidenceContext(evidence);
     const configuredProviders = getConfiguredProviders();
     if (!configuredProviders.length) throw requestError("No AI provider is configured.", 503);
     if (activeRulings >= MAX_ACTIVE_RULINGS) {
@@ -1263,6 +1395,8 @@ const server = http.createServer((req, res) => {
         maxFiles: MAX_FILES,
         maxFileBytes: MAX_FILE_BYTES,
         maxTotalFileBytes: MAX_TOTAL_FILE_BYTES,
+        maxUserNotesChars: MAX_USER_NOTES_CHARS,
+        maxDocumentTextChars: MAX_DOCUMENT_TEXT_CHARS,
       },
     });
   }
