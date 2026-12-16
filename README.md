@@ -8,7 +8,7 @@ Project repository: [github.com/gaayatri007/MultiArgueAI](https://github.com/gaa
 
 ## What it does
 
-- Researches every submitted topic with public news, scholarly, and (when needed) encyclopedia search services, whether or not user documents are attached. It gathers up to 20 distinct external sources; hearings without uploaded files require at least eight or show a clear search error instead of starting unsourced.
+- Searches for relevant, content-bearing evidence on every topic, whether or not user documents are attached. It can return up to 20 distinct sources, but does not pad the list: if fewer relevant sources exist, it uses fewer.
 - Runs six distinct mascot personas in NVIDIA NIM mode (or the optional six-key xAI alignment mode), split between Team Pro and Team Con.
 - Gives each speaker a focused 75–150-word argument, shown with a typewriter effect and inline citations. Each turn is prompted to use multiple distinct sources, including an external citation when available; when sources are available, uncited or invalidly cited turns are retried rather than presented as sourced.
 - Adds optional character voice blips and a UI SFX toggle for keyboard clacks, button clicks, pocketwatch taps, Enter/submit dings, and the Owl's offline or alarm sounds.
@@ -18,6 +18,10 @@ Project repository: [github.com/gaayatri007/MultiArgueAI](https://github.com/gaa
 - Opens cited sources in a full-screen evidence view. Some publishers block embedded previews; the original source link remains available.
 
 The full transcript lives in browser memory for the active hearing and is not saved across a page reload. AI provider quotas, network availability, and provider context limits still apply.
+
+## Courtroom assets
+
+The large courtroom sprites and UI images are available in the [GitHub assets folder](https://github.com/gaayatri007/MultiArgueAI/tree/agents/task-assemble-argueai-web-app-from-htmlattempts/gemininotebook/assets/kawaii_courtroom_sprites). Browse or download the needed files there if the full repository ZIP is too large to extract.
 
 ## Run locally
 
@@ -39,7 +43,7 @@ Other supported providers are Gemini, Mistral, Anthropic, xAI, and OpenAI. Their
 
 When NVIDIA is not configured, other provider combinations can run the standard debate personas. To run the six mascot alignments through xAI instead, configure all six keys (`EpKEY`, `EnKEY`, `LpKEY`, `LnKEY`, `NpKEY`, and `NnKEY`); if any alignment key is set, all six are required. The mapping and persona definitions are in [xai-alignments.js](./xai-alignments.js).
 
-The app searches Google News RSS and OpenAlex for current reporting and scholarly works. If those searches return fewer sources than required, it also searches Crossref and Wikipedia. Results are deduplicated and capped at 20; a hearing without uploaded files requires at least eight external sources and will show a clear error if search cannot find enough. Web research runs whether or not documents are attached, so uploaded material supplements rather than replaces external sources. Gemini's optional Search grounding behavior is controlled by `GEMINI_WEB_SEARCH`: `auto` (default) retries without grounding if unavailable, `on` requires it, and `off` disables that Gemini grounding request. Search and AI providers receive the topic or context needed for their requests; review their data policies before submitting sensitive information.
+The app searches Google News RSS and OpenAlex for current reporting and scholarly works, then uses Crossref as a supplemental search when fewer than eight relevant results are found. Search results must match multiple topic terms and include a substantive excerpt; duplicates, unrelated listings, and results without usable excerpts are excluded. The list is capped at 20, but there is no minimum source count and it is not padded with weak matches. The evidence brief and Owl audit receive the returned excerpts, not the full pages, and should not claim a page was opened or fully reviewed. Web research runs whether or not documents are attached, so uploaded material supplements rather than replaces external sources. Gemini's optional Search grounding behavior is controlled by `GEMINI_WEB_SEARCH`: `auto` (default) retries without grounding if unavailable, `on` requires it, and `off` disables that Gemini grounding request. Search and AI providers receive the topic or context needed for their requests; review their data policies before submitting sensitive information.
 
 ## Privacy and limits
 
