@@ -14,7 +14,7 @@ const {
   XAI_ALIGNMENT_PERSONAS,
   XAI_RESEARCH_PERSONA_ID,
 } = require("./xai-alignments");
-const { hasSubstantiveExcerpt, relevantToTopic } = require("./source-relevance");
+const { buildSearchQuery, hasSubstantiveExcerpt, relevantToTopic } = require("./source-relevance");
 
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_FILES = 5;
@@ -715,7 +715,7 @@ function reconstructAbstract(invertedIndex) {
 
 async function searchNews(topic, signal) {
   const url = new URL("https://news.google.com/rss/search");
-  url.searchParams.set("q", topic);
+  url.searchParams.set("q", buildSearchQuery(topic));
   url.searchParams.set("hl", "en-US");
   url.searchParams.set("gl", "US");
   url.searchParams.set("ceid", "US:en");
@@ -753,7 +753,7 @@ async function searchNews(topic, signal) {
 
 async function searchResearch(topic, signal) {
   const url = new URL("https://api.openalex.org/works");
-  url.searchParams.set("search", topic);
+  url.searchParams.set("search", buildSearchQuery(topic));
   url.searchParams.set("filter", "language:en");
   url.searchParams.set("per-page", String(MAX_SEARCH_RESULTS_PER_PROVIDER * 2));
   const response = await fetch(url, {
@@ -796,7 +796,7 @@ async function searchResearch(topic, signal) {
 
 async function searchCrossref(topic, signal) {
   const url = new URL("https://api.crossref.org/works");
-  url.searchParams.set("query.bibliographic", topic);
+  url.searchParams.set("query.bibliographic", buildSearchQuery(topic));
   url.searchParams.set("rows", String(MAX_SEARCH_RESULTS_PER_PROVIDER * 2));
   url.searchParams.set("select", "DOI,title,publisher,published,URL,abstract");
   const response = await fetch(url, {

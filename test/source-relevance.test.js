@@ -1,8 +1,24 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasSubstantiveExcerpt, relevantToTopic } = require("../source-relevance");
+const { buildSearchQuery, hasSubstantiveExcerpt, relevantToTopic } = require("../source-relevance");
 
 const attendanceTopic = "Should students without minimum attendance requirements be allowed to give their IATs?";
+const dengueTopic = "Should people recovering from Dengue drink Electrol (ORS) or avoid it?";
+
+test("turns a natural-language topic into a focused search query", () => {
+  assert.equal(buildSearchQuery(dengueTopic), "dengue oral rehydration solution");
+});
+
+test("matches common medical wording for ORS topics", () => {
+  assert.equal(
+    relevantToTopic(
+      dengueTopic,
+      "Clinical guidance for dengue fever",
+      "Oral rehydration salt solutions can prevent dehydration in patients with dengue fever while clinicians monitor warning signs and provide supportive care.",
+    ),
+    true,
+  );
+});
 
 test("accepts a source excerpt matching the topic's key concepts", () => {
   assert.equal(
